@@ -396,6 +396,15 @@ table.dtb td.pn{min-width:0;width:300px}
 /* generate jadwal */
 .jdgn{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:12px 14px;background:#fff8e1;border-bottom:1px solid #e6c766}
 .jdgn b{flex-basis:100%;color:#6a4b00}.jdgn label{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:#6b5a5d;gap:3px}.jdgn input{margin:0;width:110px}.jdgn small{flex-basis:100%;color:#7b6a6d}
+.jdgn input[type=checkbox]{width:auto;margin:0 4px 0 0}
+.jdgb{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}.jdgb>b{flex-basis:100%;font-size:13px}
+.jdgbr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;flex:1 1 360px;padding:8px 10px;border:1px dashed #e6c766;border-radius:12px;background:#fffdf3}
+.jdgbr label.jdgc{flex-direction:row;align-items:center;font-weight:700;color:#8a6200}
+.jdbr{background:linear-gradient(135deg,#fff7de,#ffeebf)!important;border-left:5px solid #e0a21b}
+.jdbr .jdx{margin-left:0}.jdbr input[type=text]{flex:1;font-weight:700;color:#7a5600}
+.jdbh{cursor:grab;user-select:none;font-size:17px;font-weight:700;color:#a87500;padding:0 4px;line-height:1;letter-spacing:-3px}
+.jdbh:active{cursor:grabbing}
+.jddrop{outline:2px dashed var(--m);outline-offset:-3px}
 /* toolbar editor soal */
 .tbx{position:sticky;top:62px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;margin:10px 0;background:linear-gradient(180deg,#fff,var(--mt));border:1px solid rgba(var(--mr),.18);border-radius:18px;box-shadow:0 8px 24px rgba(var(--mr),.12)}
 .tbx .tg{display:flex;gap:2px;padding:3px;border-radius:13px;background:rgba(var(--mr),.07)}
@@ -1111,6 +1120,7 @@ function doLogin(m) {
                     hkInit();
                     if (U.setup) { idWizard(); return [3, 5]; }
                     loadKop();
+                    loadKopL();
                     refL().catch(function () { });
                     intro();
                     if (U.su && sc && sc.bt) idWizard();
@@ -2574,6 +2584,12 @@ function jdJam(s){return String(s||'').replace(':','.')}
 function jdMin(t){var m=/^(\d\d):(\d\d)/.exec(t||'');return m?+m[1]*60+ +m[2]:-1}
 function jdHM(n){n=Math.max(0,Math.min(1439,n));return ('0'+Math.floor(n/60)).slice(-2)+':'+('0'+n%60).slice(-2)}
 function jdSesi(p){var a=p?jdMin(p.dari):-1,b=p?jdMin(p.sampai):-1;if(a<0||b<=a){a=450;b=570}else{var u=b-a;a=b;b=a+u}return {dari:jdHM(a),sampai:jdHM(b),mapel:'',kode:'',nama:'',pi:'',pn:''}}
+// sesi baru di akhir kolom hari: mulai setelah baris terakhir (sesi / istirahat), durasi = durasi sesi terakhir
+function jdSesiH(H){var l=H.sesi[H.sesi.length-1],r=null,i;for(i=H.sesi.length-1;i>=0;i--)if(!H.sesi[i].br){r=H.sesi[i];break}
+  var a=l?jdMin(l.sampai):-1,u=r?jdMin(r.sampai)-jdMin(r.dari):0;if(a<0||u<=0){a=450;u=120}
+  return {dari:jdHM(a),sampai:jdHM(a+u),mapel:'',kode:'',nama:'',pi:'',pn:''}}
+function jdNo(H,s){var n=0,i;for(i=0;i<=s&&i<H.sesi.length;i++)if(!H.sesi[i].br)n++;return n}
+function jdNewer(a,b){var x=new Date(a.dibuat).getTime()||0,y=new Date(b.dibuat).getTime()||0;return y-x}
 // asesmen yang cocok untuk jenjang + kelas + variasi tertentu
 function jdAsF(jn,kl,v){return JA.filter(function(a){return a.JENJANG==jn&&a.TINGKAT==kl&&(!v||(a.rooms||[]).some(function(r){return r.n==v}))})}
 function jdVarsOf(jn,kl){var m={};JA.forEach(function(a){if(a.JENJANG==jn&&a.TINGKAT==kl)(a.rooms||[]).forEach(function(r){m[r.n]=1})});return Object.keys(m).sort(jdNat)}
@@ -2582,7 +2598,7 @@ function jdNewHari(){var d=jdDays();return d.length?d.map(function(t){return {tg
 function jdNewVk(jn,kl,K,prev){ // variasi pertama yang belum terpilih; jadwal disalin dari rombel sebelumnya (pengawas dikosongkan)
   var u={};(K?K.vk:[]).forEach(function(x){u[x.v]=1});
   var v=jdVarsOf(jn,kl).filter(function(x){return !u[x]})[0]||'',h;
-  if(prev&&prev.hari.length){h=jdCp(prev.hari);h.forEach(function(d){d.sesi.forEach(function(s){s.pi='';s.pn='';if(!jdAsF(jn,kl,v).some(function(a){return a.KODE==s.kode})){s.mapel='';s.kode='';s.nama=''}})})}else h=jdNewHari();
+  if(prev&&prev.hari.length){h=jdCp(prev.hari);h.forEach(function(d){d.sesi.forEach(function(s){if(s.br)return;s.pi='';s.pn='';var ada=s.kode&&JA.some(function(a){return a.KODE==s.kode});if(ada&&!jdAsF(jn,kl,v).some(function(a){return a.KODE==s.kode})){s.mapel='';s.kode='';s.nama=''}})})}else h=jdNewHari();
   return {v:v,hari:h};
 }
 function jdNewKl(jn,J){var u={};(J?J.kls:[]).forEach(function(k){u[k.kelas]=1});var kl=TK[jn].filter(function(x){return !u[x]})[0];if(!kl)return null;var K={kelas:kl,vk:[]};K.vk.push(jdNewVk(jn,kl,K,null));return K}
@@ -2590,9 +2606,9 @@ function jdNewJj(){var u={};(JD?JD.jj:[]).forEach(function(j){u[j.jenjang]=1});v
 function jdNew(){var o={id:'',nama:'',t1:'',t2:'',wk:0,rp:0,jj:[]};JD=o;var J=jdNewJj();if(J)o.jj.push(J);return o}
 function jdMig(P){if(!P.jj){var vs=P.vars&&P.vars.length?P.vars:[''];P.jj=[{jenjang:P.jenjang,kls:[{kelas:P.kelas,vk:vs.map(function(v){return {v:v,hari:jdCp(P.hari||[])}})}]}]}return P}
 function jdOrd(P){P.jj.forEach(function(J){J.kls.sort(function(a,b){return TK[J.jenjang].indexOf(a.kelas)-TK[J.jenjang].indexOf(b.kelas)});J.kls.forEach(function(K){K.vk.sort(function(a,b){return !a.v?1:!b.v?-1:jdNat(a.v,b.v)})})});return P}
-function jdEach(f){JD.jj.forEach(function(J,ji){J.kls.forEach(function(K,ki){K.vk.forEach(function(V,vi){V.hari.forEach(function(H,di){H.sesi.forEach(function(S,si){f(S,{J:J,K:K,V:V,H:H,ji:ji,ki:ki,vi:vi,di:di,si:si})})})})})})}
+function jdEach(f){JD.jj.forEach(function(J,ji){J.kls.forEach(function(K,ki){K.vk.forEach(function(V,vi){V.hari.forEach(function(H,di){H.sesi.forEach(function(S,si){if(S.br)return;f(S,{J:J,K:K,V:V,H:H,ji:ji,ki:ki,vi:vi,di:di,si:si})})})})})})}
 function jdInit(){
-  Promise.all([api('jadwalList',U.nik,PW),api('guruList',U.nik,PW),getL()]).then(function(r){JL=(r[0]||[]).map(jdMig);JG=r[1]||[];JA=r[2]||[];if(!JD)jdNew();jdView()})
+  Promise.all([api('jadwalList',U.nik,PW),api('guruList',U.nik,PW),getL(),kopReady()]).then(function(r){JL=(r[0]||[]).map(jdMig);JG=r[1]||[];JA=r[2]||[];if(!JD)jdNew();jdView()})
   .catch(function(e){var w=$('#jdw');if(w)w.textContent='Gagal memuat: '+e});
 }
 function jdAt(D){var o=JD.jj[+D.j];if(D.k==null)return o;o=o.kls[+D.k];if(D.v==null)return o;o=o.vk[+D.v];if(D.d==null)return o;o=o.hari[+D.d];if(D.s==null)return o;return o.sesi[+D.s]}
@@ -2601,9 +2617,9 @@ function jdSync(){
   Object.assign(JD,{nama:$('#jdn').value,t1:$('#jd1').value,t2:$('#jd2').value,wk:$('#jdwk').checked?1:0,rp:$('#jdrp').checked?1:0});
   document.querySelectorAll('#jdw [data-f]').forEach(function(e){if(e.dataset.x)return;var o=jdAt(e.dataset);if(o)o[e.dataset.f]=e.value});
 }
-function jdFill(){jdEach(function(x){var a=JA.filter(function(y){return y.KODE==x.kode})[0],g=JG.filter(function(y){return y.i==x.pi})[0];if(a){x.nama=a.NAMA;x.mapel=a.MAPEL}else if(x.kode){x.kode='';x.nama=''}x.pn=g?g.n:''})}
-function jdPruneVk(jn,kl,V){var as=jdAsF(jn,kl,V.v);V.hari.forEach(function(h){h.sesi.forEach(function(s){if(s.kode&&!as.some(function(a){return a.KODE==s.kode})){s.kode='';s.nama=''}if(s.mapel&&!as.some(function(a){return a.MAPEL==s.mapel})){s.mapel='';s.kode='';s.nama=''}})})}
-function jdAutoKode(D){var J=JD.jj[+D.j],K=J.kls[+D.k],V=K.vk[+D.v],x=V.hari[+D.d].sesi[+D.s];x.kode='';var a=jdAsF(J.jenjang,K.kelas,V.v).filter(function(y){return y.MAPEL==x.mapel});if(a.length==1)x.kode=a[0].KODE}
+function jdFill(){jdEach(function(x){var kd=String(x.kode||'').trim(),a=kd?JA.filter(function(y){return String(y.KODE).toUpperCase()==kd.toUpperCase()})[0]:null,g=JG.filter(function(y){return y.i==x.pi})[0];if(a){x.nama=a.NAMA;x.mapel=a.MAPEL;x.kode=a.KODE}else x.nama='';x.pn=g?g.n:''})}
+function jdPruneVk(jn,kl,V){var as=jdAsF(jn,kl,V.v);V.hari.forEach(function(h){h.sesi.forEach(function(s){if(s.br)return;if(s.kode&&JA.some(function(a){return a.KODE==s.kode})&&!as.some(function(a){return a.KODE==s.kode})){s.kode='';s.nama=''}})})}
+function jdAutoKode(D){var J=JD.jj[+D.j],K=J.kls[+D.k],V=K.vk[+D.v],x=V.hari[+D.d].sesi[+D.s];x.kode='';x.km=0;x.nama='';var a=jdAsF(J.jenjang,K.kelas,V.v).filter(function(y){return y.MAPEL==x.mapel}).sort(jdNewer);if(a.length)x.kode=a[0].KODE} // kode soal terbaru untuk mapel itu (bisa diganti / dikosongkan / ditulis manual)
 // perubahan struktur: jenjang / kelas / variasi
 function jdSt(el){
   jdSync();var D=el.dataset,o=jdAt(D),J=JD.jj[+D.j],K;o[D.f]=el.value;
@@ -2612,7 +2628,53 @@ function jdSt(el){
   else if(D.f=='v'){K=J.kls[+D.k];jdPruneVk(J.jenjang,K.kelas,o)}
   jdView();
 }
-function jdChg(el){jdSync();if(el.dataset.s!=null&&el.dataset.f=='mapel')jdAutoKode(el.dataset);jdFill();jdView()}
+function jdChg(el){jdSync();var D=el.dataset,o=D.s!=null?jdAt(D):null;
+  if(o&&D.f=='mapel'&&o.mapel=='__man__'){o.mapel='';o.mm=1;o.kode='';o.km=0;o.nama='';jdFill();jdView();return jdFocus(+D.j,+D.k,+D.v,+D.d,+D.s,'mapel')}
+  if(o&&D.f=='kode'&&o.kode=='__man__'){o.kode='';o.km=1;o.nama='';jdFill();jdView();return jdFocus(+D.j,+D.k,+D.v,+D.d,+D.s,'kode')}
+  if(D.s!=null&&D.f=='mapel')jdAutoKode(D);jdFill();jdView()}
+/* ---- Jadwal istirahat (Istirahat 1, Istirahat 2, ...): bisa diganti nama, ditambah, dihapus, dan digeser naik / turun ---- */
+var JDR=null;
+function jdBr(H,nama,dur){var l=H.sesi[H.sesi.length-1],a=l?jdMin(l.sampai):-1,nm=nama,q=1;if(a<0)a=450;
+  if(!nm){while(H.sesi.some(function(x){return x.br&&x.nama=='Istirahat '+q}))q++;nm='Istirahat '+q}
+  return {br:1,nama:nm,dari:jdHM(a),sampai:jdHM(a+(dur||15))}}
+function jdAddBr(j,k,v,d){jdSync();var H=JD.jj[j].kls[k].vk[v].hari[d];H.sesi.push(jdBr(H));jdView();jdFocus(j,k,v,d,H.sesi.length-1,'nama')}
+function jdReflow(H){ // jam semua baris disusun ulang berurutan (durasi tiap baris tetap), mulai dari jam mulai paling awal
+  var st=1e9;H.sesi.forEach(function(x){var a=jdMin(x.dari);if(a>=0&&a<st)st=a});if(st==1e9)st=450;
+  H.sesi.forEach(function(x){var u=jdMin(x.sampai)-jdMin(x.dari);if(u<=0)u=x.br?15:90;x.dari=jdHM(st);x.sampai=jdHM(st+u);st+=u})}
+function jdMvBr(j,k,v,d,s,dir){jdSync();var H=JD.jj[j].kls[k].vk[v].hari[d],t=s+dir;if(t<0||t>=H.sesi.length)return;var x=H.sesi.splice(s,1)[0];H.sesi.splice(t,0,x);jdReflow(H);jdView();toast('Urutan diubah, jam disesuaikan otomatis')}
+function jdDS(e,j,k,v,d,s){JDR={j:j,k:k,v:v,d:d,s:s};try{e.dataTransfer.setData('text/plain','istirahat');e.dataTransfer.effectAllowed='move';var c=e.currentTarget.closest('.jds');if(c&&e.dataTransfer.setDragImage)e.dataTransfer.setDragImage(c,20,20)}catch(x){}}
+function jdDO(e,j,k,v,d){if(!JDR||JDR.j!=j||JDR.k!=k||JDR.v!=v||JDR.d!=d)return;e.preventDefault();e.currentTarget.classList.add('jddrop')}
+function jdDL(e){e.currentTarget.classList.remove('jddrop')}
+function jdDD(e,j,k,v,d,s){e.preventDefault();e.currentTarget.classList.remove('jddrop');var R=JDR;JDR=null;if(!R||R.j!=j||R.k!=k||R.v!=v||R.d!=d||R.s==s)return;
+  jdSync();var H=JD.jj[j].kls[k].vk[v].hari[d],x=H.sesi.splice(R.s,1)[0];H.sesi.splice(s,0,x);jdReflow(H);jdView();toast('Urutan diubah, jam disesuaikan otomatis')}
+function jdDE(){JDR=null;[].forEach.call(document.querySelectorAll('#jdw .jddrop'),function(n){n.classList.remove('jddrop')})}
+function jdBrH(x,at,j,k,v,d,s,n){var a=j+','+k+','+v+','+d;
+  return '<div class=\"jds jdbr\" ondragover=\"jdDO(event,'+a+')\" ondragleave=\"jdDL(event)\" ondrop=\"jdDD(event,'+a+','+s+')\">'
+    +'<div class=jdr><span class=jdbh draggable=true title=\"Tarik ke atas / bawah\" ondragstart=\"jdDS(event,'+a+','+s+')\" ondragend=\"jdDE()\">\u22EE\u22EE</span>'
+    +'<input type=text '+at+'nama value=\"'+esc(x.nama)+'\" maxlength=40 placeholder=\"Nama istirahat\" onchange=\"jdChg(this)\">'
+    +'<button type=button class=\"o jdx\" onclick=\"jdMvBr('+a+','+s+',-1)\" title=\"Geser ke atas\"'+(s?'':' disabled')+'>\u25B2</button><button type=button class=\"o jdx\" onclick=\"jdMvBr('+a+','+s+',1)\" title=\"Geser ke bawah\"'+(s<n-1?'':' disabled')+'>\u25BC</button>'
+    +'<button type=button class=\"o jdx\" onclick=\"jdRmS('+a+','+s+')\" title=\"Hapus istirahat ini\">\u2715</button></div>'
+    +'<div class=jdr><input type=time '+at+'dari value=\"'+esc(x.dari)+'\" onchange=\"jdChg(this)\"><span>s/d</span><input type=time '+at+'sampai value=\"'+esc(x.sampai)+'\" onchange=\"jdChg(this)\"></div></div>'}
+/* ---- Mata pelajaran & kode soal: pilih dari daftar, atau ditulis manual / dikosongkan bila asesmen CBT belum selesai ---- */
+function jdMpH(j,k,v,d,s,x,ms,mp,um){var at='data-j='+j+' data-k='+k+' data-v='+v+' data-d='+d+' data-s='+s+' data-f=',op=function(a,l,cur){return '<option value=\"'+esc(a)+'\"'+(a==cur?' selected':'')+'>'+esc(l)+'</option>'};
+  if(x.mm||(x.mapel&&ms.indexOf(x.mapel)<0&&mp.indexOf(x.mapel)<0))
+    return '<div class=jdr><input type=text '+at+'mapel value=\"'+esc(x.mapel)+'\" maxlength=80 placeholder=\"Tulis mata pelajaran\" onchange=\"jdChg(this)\"><button type=button class=\"o jdx\" title=\"Pilih dari daftar\" onclick=\"jdMm('+j+','+k+','+v+','+d+','+s+')\">\u21A9 Daftar</button></div>';
+  var f=function(m){return !um[m]||m==x.mapel},a1=ms.filter(f),a2=mp.filter(f);
+  return '<select '+at+'mapel onchange=\"jdChg(this)\"><option value=\"\">\u2014 Mata pelajaran \u2014</option>'
+    +(a1.length?'<optgroup label=\"Asesmen CBT tersedia\">'+a1.map(function(m){return op(m,m,x.mapel)}).join('')+'</optgroup>':'')
+    +(a2.length?'<optgroup label=\"Belum ada asesmen CBT\">'+a2.map(function(m){return op(m,m,x.mapel)}).join('')+'</optgroup>':'')
+    +'<option value=\"__man__\">\u270E Tulis manual\u2026</option></select>'}
+function jdKdH(j,k,v,d,s,x,ka){var at='data-j='+j+' data-k='+k+' data-v='+v+' data-d='+d+' data-s='+s+' data-f=',man=x.km||(x.kode&&!ka.some(function(a){return a.KODE==x.kode}));
+  if(man)return '<div class=jdr><input type=text '+at+'kode value=\"'+esc(x.kode)+'\" maxlength=40 placeholder=\"Tulis kode soal (boleh kosong)\" onchange=\"jdChg(this)\"><button type=button class=\"o jdx\" title=\"Pilih dari daftar kode soal\" onclick=\"jdKm('+j+','+k+','+v+','+d+','+s+')\">\u21A9 Daftar</button></div>';
+  return '<select '+at+'kode onchange=\"jdChg(this)\"'+(x.mapel?'':' disabled')+'><option value=\"\">\u2014 Kode soal (kosongkan bila belum ada) \u2014</option>'
+    +ka.map(function(a,i){return '<option value=\"'+esc(a.KODE)+'\"'+(a.KODE==x.kode?' selected':'')+'>'+esc(a.KODE+' \u2022 '+a.NAMA+(i==0&&ka.length>1?' (terbaru)':''))+'</option>'}).join('')
+    +'<option value=\"__man__\">\u270E Tulis manual\u2026</option></select>'}
+function jdMm(j,k,v,d,s){jdSync();var x=JD.jj[j].kls[k].vk[v].hari[d].sesi[s];x.mm=0;x.mapel='';x.kode='';x.km=0;x.nama='';jdView()}
+function jdKm(j,k,v,d,s){jdSync();var x=JD.jj[j].kls[k].vk[v].hari[d].sesi[s];x.km=0;x.kode='';x.nama='';jdView()}
+// isi kode soal terbaru (sesuai mata pelajarannya) untuk semua sesi dalam satu tabel yang kodenya masih kosong / bukan kode asesmen
+function jdKb(j,k,v){jdSync();var J=JD.jj[j],K=J.kls[k],V=K.vk[v],n=0,as=jdAsF(J.jenjang,K.kelas,V.v);
+  V.hari.forEach(function(h){h.sesi.forEach(function(x){if(x.br||!x.mapel)return;var ok=x.kode&&as.some(function(a){return a.KODE==x.kode});if(ok)return;var c=as.filter(function(a){return a.MAPEL==x.mapel}).sort(jdNewer)[0];if(c){x.kode=c.KODE;x.km=0;n++}})});
+  jdFill();jdView();toast(n?n+' sesi diisi kode soal terbaru.':'Tidak ada sesi yang perlu diisi: semua sudah berkode, atau asesmen CBT-nya belum dibuat.')}
 function jdGen(){
   jdSync();var ds=jdDays();if(!ds.length)return alert('Isi tanggal mulai dan tanggal selesai dengan benar (maksimal 60 hari).');
   JD.jj.forEach(function(J){J.kls.forEach(function(K){K.vk.forEach(function(V){var old={},set={},out=[];V.hari.forEach(function(h){old[h.tgl]=h});ds.forEach(function(t){set[t]=1;out.push(old[t]||{tgl:t,sesi:[jdSesi(null)]})});V.hari.forEach(function(h){if(h.tgl&&!set[h.tgl])out.push(h)});out.sort(function(a,b){return a.tgl<b.tgl?-1:1});V.hari=out})})});
@@ -2620,7 +2682,7 @@ function jdGen(){
 }
 function jdAddDay(j,k,v){jdSync();var V=JD.jj[j].kls[k].vk[v],l=V.hari.length?jdD(V.hari[V.hari.length-1].tgl):null,n=l?new Date(l.getFullYear(),l.getMonth(),l.getDate()+1):new Date();while(!JD.wk&&(n.getDay()==0||n.getDay()==6))n=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);V.hari.push({tgl:jdIso(n),sesi:[jdSesi(null)]});jdView()}
 function jdRmDay(j,k,v,d){jdSync();JD.jj[j].kls[k].vk[v].hari.splice(d,1);jdView()}
-function jdAddS(j,k,v,d){jdSync();var H=JD.jj[j].kls[k].vk[v].hari[d];H.sesi.push(jdSesi(H.sesi[H.sesi.length-1]));jdView();jdFocus(j,k,v,d,H.sesi.length-1,'dari')}
+function jdAddS(j,k,v,d){jdSync();var H=JD.jj[j].kls[k].vk[v].hari[d];H.sesi.push(jdSesiH(H));jdView();jdFocus(j,k,v,d,H.sesi.length-1,'dari')}
 function jdRmS(j,k,v,d,s){jdSync();JD.jj[j].kls[k].vk[v].hari[d].sesi.splice(s,1);jdFill();jdView()}
 function jdAddVk(j,k){jdSync();var J=JD.jj[j],K=J.kls[k];K.vk.push(jdNewVk(J.jenjang,K.kelas,K,K.vk[K.vk.length-1]));jdView();toast('Tabel rombel baru: jadwal disalin dari rombel sebelumnya (pengawas dikosongkan).')}
 function jdRmVk(j,k,v){jdSync();JD.jj[j].kls[k].vk.splice(v,1);jdView()}
@@ -2639,7 +2701,7 @@ function jdKey(e){
   if(D.f=='mapel')jdAutoKode(D);
   jdFill();
   if(i<JF.length-1){jdView();return jdFocus(j,k,v,d,s,JF[i+1])}
-  if(s==H.sesi.length-1)H.sesi.push(jdSesi(x));
+  if(s==H.sesi.length-1)H.sesi.push(jdSesiH(H));
   jdView();jdFocus(j,k,v,d,s+1,'dari');
 }
 function jdView(){
@@ -2654,23 +2716,22 @@ function jdView(){
     var ks=J.kls.map(function(K,k){
       var usedV={};K.vk.forEach(function(V){if(V.v)usedV[V.v]=1});var allV=jdVarsOf(J.jenjang,K.kelas),vl=allV.filter(function(x){return !usedV[x]});
       var tbs=K.vk.map(function(V,v){
-        var as=jdAsF(J.jenjang,K.kelas,V.v),ms=[];as.forEach(function(a){if(ms.indexOf(a.MAPEL)<0)ms.push(a.MAPEL)});ms.sort();
+        var as=jdAsF(J.jenjang,K.kelas,V.v),ms=[];as.forEach(function(a){if(ms.indexOf(a.MAPEL)<0)ms.push(a.MAPEL)});ms.sort();var mp=(MP[J.jenjang]||[]).filter(function(m){return ms.indexOf(m)<0});
         var vo=allV.filter(function(x){return !usedV[x]||x==V.v});
         var head='<div class=jdvh>'+(v?'<b>Kelas '+esc(K.kelas)+'</b>':'<label>Kelas<select data-x=1 data-j='+j+' data-k='+k+' data-f=kelas onchange="jdSt(this)">'+TK[J.jenjang].filter(function(t){return !usedK[t]||t==K.kelas}).map(function(t){return op(t,t,K.kelas)}).join('')+'</select></label>')
           +'<label>Rombel<select data-x=1 data-j='+j+' data-k='+k+' data-v='+v+' data-f=v onchange="jdSt(this)"><option value=""'+(V.v?'':' selected')+'>'+(vo.length?'\u2014 pilih variasi \u2014':'\u2014 belum ada variasi \u2014')+'</option>'+vo.map(function(x){return op(x,x,V.v)}).join('')+'</select></label><span class=jdsp></span>'
-          +'<button class=jdx onclick="jdGnT('+j+','+k+','+v+')" title="Buat jadwal otomatis untuk tabel ini">\u26A1 Generate</button><button class="o jdx" onclick="jdAddDay('+j+','+k+','+v+')">'+ic('plus',13)+' Hari</button><button class="o jdx" onclick="jdRmVk('+j+','+k+','+v+')" title="Hapus tabel variasi ini">\u2715 Hapus tabel</button></div>';
+          +'<button class=jdx onclick="jdGnT('+j+','+k+','+v+')" title="Buat jadwal otomatis untuk tabel ini">\u26A1 Generate</button><button class=\"o jdx\" onclick=\"jdKb('+j+','+k+','+v+')\" title=\"Isi kode soal terbaru (sesuai mata pelajarannya) pada sesi yang kodenya masih kosong\">\u21BB Kode Terbaru</button><button class="o jdx" onclick="jdAddDay('+j+','+k+','+v+')">'+ic('plus',13)+' Hari</button><button class="o jdx" onclick="jdRmVk('+j+','+k+','+v+')" title="Hapus tabel variasi ini">\u2715 Hapus tabel</button></div>';
         var cols=V.hari.map(function(H,d){
           var dt=jdD(H.tgl);
           return '<div class=jdc><div class=jdt><div class=jdr><b>'+(dt?HRI[dt.getDay()]:'Hari '+(d+1))+'</b><button class="o jdx" onclick="jdRmDay('+j+','+k+','+v+','+d+')" title="Hapus kolom hari ini">\u2715</button></div><input type=date '+P(j,k,v,d)+'tgl value="'+esc(H.tgl)+'" onchange="jdChg(this)"></div>'
             +H.sesi.map(function(x,s){
-              var um={},up={};V.hari.forEach(function(H2,d2){H2.sesi.forEach(function(x2,s2){if(d2==d&&s2==s)return;if(x2.mapel)um[x2.mapel]=1;if(x2.pi)up[x2.pi]=1})});
-              if(JD.rp)up={};var bz=busy(x,H),at=P(j,k,v,d,s),ka=as.filter(function(a){return a.MAPEL==x.mapel});
-              return '<div class=jds style="border-left:5px solid '+mpc(x.mapel).ac+';'+(x.mapel?'background:'+mpc(x.mapel).bg:'')+'"><div class=jdr><span class=jdb style="background:'+mpc(x.mapel).ac+'">No. '+(s+1)+'</span><button class="o jdx" onclick="jdRmS('+j+','+k+','+v+','+d+','+s+')" title="Hapus jadwal ini">\u2715</button></div>'
+              if(x.br)return jdBrH(x,P(j,k,v,d,s),j,k,v,d,s,H.sesi.length);var um={},up={};V.hari.forEach(function(H2,d2){H2.sesi.forEach(function(x2,s2){if(d2==d&&s2==s)return;if(x2.mapel)um[x2.mapel]=1;if(x2.pi)up[x2.pi]=1})});
+              if(JD.rp)up={};var bz=busy(x,H),at=P(j,k,v,d,s),ka=as.filter(function(a){return a.MAPEL==x.mapel}).sort(jdNewer);
+              return '<div class=jds ondragover=\"jdDO(event,'+j+','+k+','+v+','+d+')\" ondragleave=\"jdDL(event)\" ondrop=\"jdDD(event,'+j+','+k+','+v+','+d+','+s+')\" style=\"border-left:5px solid '+mpc(x.mapel).ac+';'+(x.mapel?'background:'+mpc(x.mapel).bg:'')+'"><div class=jdr><span class=jdb style="background:'+mpc(x.mapel).ac+'">No. '+jdNo(H,s)+'</span><button class="o jdx" onclick="jdRmS('+j+','+k+','+v+','+d+','+s+')" title="Hapus jadwal ini">\u2715</button></div>'
                 +'<div class=jdr><input type=time '+at+'dari value="'+esc(x.dari)+'" onchange="jdChg(this)"><span>s/d</span><input type=time '+at+'sampai value="'+esc(x.sampai)+'" onchange="jdChg(this)"></div>'
-                +'<select '+at+'mapel onchange="jdChg(this)"><option value="">\u2014 Mata pelajaran \u2014</option>'+ms.filter(function(m){return !um[m]||m==x.mapel}).map(function(m){return op(m,m,x.mapel)}).join('')+'</select>'
-                +'<select '+at+'kode onchange="jdChg(this)"'+(x.mapel?'':' disabled')+'><option value="">\u2014 Kode soal \u2014</option>'+ka.map(function(a){return op(a.KODE,a.KODE+' \u2022 '+a.NAMA,x.kode)}).join('')+'</select>'
+                +jdMpH(j,k,v,d,s,x,ms,mp,um)+jdKdH(j,k,v,d,s,x,ka)
                 +'<select '+at+'pi onchange="jdChg(this)"><option value="">\u2014 Pengawas \u2014</option>'+JG.filter(function(g){return !(up[g.i]||bz[g.i])||g.i==x.pi}).map(function(g){return op(g.i,g.n,x.pi)}).join('')+'</select></div>';
-            }).join('')+'<div class=jdf><button class=o onclick="jdAddS('+j+','+k+','+v+','+d+')">'+ic('plus',14)+' Tambah jadwal</button></div></div>';
+            }).join('')+'<div class=jdf><button class=o onclick="jdAddS('+j+','+k+','+v+','+d+')">'+ic('plus',14)+' Tambah jadwal</button> <button class=o onclick=\"jdAddBr('+j+','+k+','+v+','+d+')\" title=\"Tambah jadwal istirahat (bisa diganti nama & digeser)\">'+ic('plus',14)+' Istirahat</button></div></div>';
         }).join('');
         return '<div class=jdkb>'+head+(JGN===V?jdGnP():'')+(V.hari.length?'<div class=jdg onkeydown="jdKey(event)">'+cols+'</div>':'<p class=em style="padding:8px 14px">Belum ada hari. Klik <b>+ Hari</b> atau <b>Buat Kolom Hari</b>.</p>')+'</div>';
       }).join('');
@@ -2695,13 +2756,13 @@ function jdView(){
     +'<label style="display:inline-flex;gap:6px;align-items:center;margin-right:16px"><input type=checkbox id=jdwk style="width:auto;margin:0" '+(JD.wk?'checked':'')+'> Sertakan Sabtu &amp; Minggu</label>'
     +'<label style="display:inline-flex;gap:6px;align-items:center;margin-right:16px"><input type=checkbox id=jdrp style="width:auto;margin:0" '+(JD.rp?'checked':'')+' onchange="jdChg(this)"> Pengawas boleh bertugas lebih dari sekali dalam satu tabel</label>'
     +'<button onclick="jdGen()">'+ic('calendar',15)+' Buat Kolom Hari (semua tabel)</button>'
-    +'<p style="color:#7b6a6d;font-size:12.5px;margin:10px 0 4px">Susunan: Jenjang \u203A Kelas \u203A Rombel (satu variasi = satu tabel jadwal). Tekan <b>Enter</b> untuk pindah isian; Enter di kolom pengawas menambah jadwal No. berikutnya. Mata pelajaran dan pengawas yang sudah dipilih tidak muncul lagi di tabel yang sama; pengawas juga tidak bisa ditugaskan di dua kelas pada jam yang bertumpuk.</p>'
+    +'<p style="color:#7b6a6d;font-size:12.5px;margin:10px 0 4px">Susunan: Jenjang \u203A Kelas \u203A Rombel (satu variasi = satu tabel jadwal). Tekan <b>Enter</b> untuk pindah isian; Enter di kolom pengawas menambah jadwal No. berikutnya. Mata pelajaran dan pengawas yang sudah dipilih tidak muncul lagi di tabel yang sama; pengawas juga tidak bisa ditugaskan di dua kelas pada jam yang bertumpuk. <b>Kode soal boleh dikosongkan atau ditulis manual</b> bila asesmen CBT belum selesai dibuat; mata pelajaran yang belum punya asesmen juga bisa ditulis manual. Nanti klik <b>Ubah</b> pada jadwal tersimpan lalu pilih kode soal terbaru. <b>Jadwal istirahat</b> (Istirahat 1, Istirahat 2, dst.) dapat diganti namanya dan digeser naik / turun dengan menarik ikon \u22EE\u22EE atau memakai tombol panah.</p>'
     +body+(nJ?'<button class=o onclick="jdAddJj()">'+ic('plus',15)+' Tambah Jenjang</button> ':'')+'<button onclick="jdSave()">'+ic('save',15)+' Simpan Jadwal Periode</button>'+(JD.id?' <button class=o onclick="jdNew();jdView()">Batal Ubah</button>':'')
     +(sv?'<br><br><h3>Jadwal Periode Tersimpan</h3>'+sv:'');
   document.querySelectorAll('#jdw .jdg').forEach(function(g,i){if(sl[i])g.scrollLeft=sl[i]});window.scrollTo(0,y);
 }
-function jdSum(P){var o={jn:[],nk:0,nv:0,ns:0,a:'9999-99-99',b:''};P.jj.forEach(function(J){o.jn.push(J.jenjang);J.kls.forEach(function(K){o.nk++;K.vk.forEach(function(V){o.nv++;V.hari.forEach(function(H){o.ns+=H.sesi.length;if(H.tgl<o.a)o.a=H.tgl;if(H.tgl>o.b)o.b=H.tgl})})})});return o}
-function jdClean(){JD.jj.forEach(function(J){J.kls.forEach(function(K){K.vk.forEach(function(V){V.hari.forEach(function(H){H.sesi=H.sesi.filter(function(x){return x.mapel||x.kode||x.pi}).sort(function(a,b){return jdMin(a.dari)-jdMin(b.dari)})});V.hari=V.hari.filter(function(H){return H.sesi.length})});K.vk=K.vk.filter(function(V){return V.hari.length})});J.kls=J.kls.filter(function(K){return K.vk.length})});JD.jj=JD.jj.filter(function(J){return J.kls.length})}
+function jdSum(P){var o={jn:[],nk:0,nv:0,ns:0,a:'9999-99-99',b:''};P.jj.forEach(function(J){o.jn.push(J.jenjang);J.kls.forEach(function(K){o.nk++;K.vk.forEach(function(V){o.nv++;V.hari.forEach(function(H){o.ns+=H.sesi.filter(function(x){return !x.br}).length;if(H.tgl<o.a)o.a=H.tgl;if(H.tgl>o.b)o.b=H.tgl})})})});return o}
+function jdClean(){JD.jj.forEach(function(J){J.kls.forEach(function(K){K.vk.forEach(function(V){V.hari.forEach(function(H){H.sesi=H.sesi.filter(function(x){return x.br||x.mapel||x.kode||x.pi}).sort(function(a,b){return jdMin(a.dari)-jdMin(b.dari)})});V.hari=V.hari.filter(function(H){return H.sesi.some(function(x){return !x.br})})});K.vk=K.vk.filter(function(V){return V.hari.length})});J.kls=J.kls.filter(function(K){return K.vk.length})});JD.jj=JD.jj.filter(function(J){return J.kls.length})}
 function jdCheck(){
   if(!JD.nama.trim())return 'Isi nama periode asesmen.';
   if(!JD.jj.length)return 'Jadwal masih kosong. Isi minimal satu sesi ujian.';
@@ -2709,13 +2770,15 @@ function jdCheck(){
   JD.jj.forEach(function(J){J.kls.forEach(function(K){var sk={};K.vk.forEach(function(V){
     if(err)return;var p=J.jenjang+' '+K.kelas+(V.v?' '+V.v:'');
     if(!V.v)return err='Pilih rombel pada tabel '+p+'.';
-    if(sk[V.v])return err='Rombel kelas '+V.v+' dipakai dua kali.';sk[V.v]=1;var td={};
+    if(sk[V.v])return err='Rombel kelas '+V.v+' dipakai dua kali.';sk[V.v]=1;var td={},uk={};
     V.hari.forEach(function(H){
       if(err)return;if(!jdD(H.tgl))return err='Tanggal belum diisi pada '+p+'.';
       if(td[H.tgl])return err='Tanggal '+jdTgl(H.tgl)+' dipakai dua kali pada '+p+'.';td[H.tgl]=1;
       H.sesi.forEach(function(x,i){
-        if(err)return;var q=p+' \u2022 '+jdTgl(H.tgl)+' No. '+(i+1);
-        if(!x.mapel||!x.kode||!x.pi)return err='Lengkapi mata pelajaran, kode soal, dan pengawas pada '+q+'.';
+        if(err)return;var q=p+' \u2022 '+jdTgl(H.tgl)+(x.br?' '+(x.nama||'Istirahat'):' No. '+jdNo(H,i));
+        if(x.br){if(!String(x.nama||'').trim())x.nama='Istirahat';if(jdMin(x.dari)<0||jdMin(x.sampai)<=jdMin(x.dari))return err='Jam selesai harus setelah jam mulai pada '+q+'.';if(i&&jdMin(x.dari)<jdMin(H.sesi[i-1].sampai))return err='Waktu bertabrakan dengan jadwal sebelumnya pada '+q+'.';return}
+        if(!x.mapel||!x.pi)return err='Lengkapi mata pelajaran dan pengawas pada '+q+'. (Kode soal boleh dikosongkan bila asesmen CBT belum selesai dibuat.)';
+        if(x.kode){var kk=String(x.kode).toUpperCase();if(uk[kk])return err='Kode soal '+x.kode+' dipakai dua kali pada tabel '+p+'.';uk[kk]=1}
         if(jdMin(x.dari)<0||jdMin(x.sampai)<=jdMin(x.dari))return err='Jam selesai harus setelah jam mulai pada '+q+'.';
         if(i&&jdMin(x.dari)<jdMin(H.sesi[i-1].sampai))return err='Waktu bertabrakan dengan jadwal sebelumnya pada '+q+'.';
         ps.push({t:H.tgl,a:jdMin(x.dari),b:jdMin(x.sampai),p:x.pi,n:x.pn,w:q});
@@ -2743,10 +2806,11 @@ function jdTbl(hari,T,W){
       var d=jdD(h.tgl);
       th+='<td width=20% align=center style="background:'+m+';color:#fff;padding:7px 4px;border:1px solid #fff;font-family:'+F+'"><div style="font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#fff">'+HRI[d.getDay()]+'</div><div style="font-size:10.5px;color:'+G+'">'+jdTgl(h.tgl,1)+'</div></td>';
       td+='<td width=20% valign=top style="border:1px solid #e5d0d3;padding:3px;background:#fff">'+h.sesi.map(function(x,s){
+        if(x.br)return '<div style="margin:3px 2px;padding:4px 8px;background:#fff3cf;border-left:5px solid #e0a21b;text-align:center"><span style="font-size:11px;font-weight:700;letter-spacing:1px;color:#7a5600;text-transform:uppercase">'+esc(x.nama||'Istirahat')+'</span> <span style="font-size:10px;color:#7a5600">'+jdJam(x.dari)+' \u2013 '+jdJam(x.sampai)+'</span></div>';
         return '<div style="margin:3px 2px;padding:6px 8px;background:'+mpc(x.mapel).bg+';border-left:5px solid '+mpc(x.mapel).ac+'">'
-          +'<div style="font-size:10px;font-weight:700;color:'+mpc(x.mapel).ac+'">No. '+(s+1)+' &nbsp;|&nbsp; '+jdJam(x.dari)+' \u2013 '+jdJam(x.sampai)+'</div>'
+          +'<div style="font-size:10px;font-weight:700;color:'+mpc(x.mapel).ac+'">No. '+jdNo(h,s)+' &nbsp;|&nbsp; '+jdJam(x.dari)+' \u2013 '+jdJam(x.sampai)+'</div>'
           +'<div style="font-size:12px;font-weight:700;color:'+mpc(x.mapel).tx+';margin:2px 0">'+esc(x.mapel)+'</div>'
-          +'<div style="font-size:10.5px;color:#555">Kode soal: <b style="color:'+m+'">'+esc(x.kode)+'</b></div>'
+          +'<div style="font-size:10.5px;color:#555">Kode soal: <b style="color:'+m+'">'+esc(x.kode||'-')+'</b></div>'
           +'<div style="font-size:10.5px;color:#555">Pengawas: <b>'+esc(x.pn)+'</b></div></div>';
       }).join('')+'</td>';
     }
@@ -2756,7 +2820,7 @@ function jdTbl(hari,T,W){
 function jdBar(html,bg,fg,fs,F,bl){return '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;margin-top:8px"><tr><td style="background:'+bg+';color:'+fg+';padding:7px 14px;font-family:'+F+';font-size:'+fs+'px;font-weight:700;letter-spacing:1px'+(bl?';border-left:7px solid '+bl:'')+'">'+html+'</td></tr></table>'}
 function jdDoc(P,W){
   P=jdOrd(jdCp(P));var T=TC(),m=T.m,m2=T.m2,mt=T.mt,F=T.f+',Georgia,serif',G='#f3dd8a',s=jdSum(P);
-  var kp=(!W&&KOPD)?'<img src="'+KOPD.u+'" style="width:100%;display:block">'
+  var kp=KOPL?KOPLH(W,1026):(!W&&KOPD)?'<img src="'+KOPD.u+'" style="width:100%;display:block">'
     :'<table width=100% cellpadding=0 cellspacing=0 style="background:'+m+';color:#fff;border-collapse:collapse"><tr>'+(W?'':'<td width=74 style="padding:10px 0 10px 16px"><img src="'+esc(sc.logo||LOGO)+'" height=52 style="background:#fff;border-radius:50%;padding:3px;display:block"></td>')
     +'<td style="padding:10px 16px;font-family:'+F+'"><div style="font-size:19px;font-weight:700;color:#fff">'+esc(sc.nama)+'</div><div style="font-size:11px;letter-spacing:2.5px;color:'+G+'">JADWAL PELAKSANAAN ASESMEN</div></td>'+(W?'':LXTD())+'</tr></table>';
   var body=P.jj.map(function(J,ji){
@@ -2798,9 +2862,10 @@ function jdShot(i,t){
   }).catch(function(e){alert('Gagal membuat file: '+e)});
 }
 function jdPrint(i){kopReady().then(function(){prnHTML('<div style="width:100%">'+jdDoc(JL[i],0)+'</div>','size:A4 landscape;margin:10mm')})}
-function jdWord(i){
+function jdWord(i){kopReady().then(function(){jdWord0(i)})}
+function jdWord0(i){
   var P=JL[i],h="<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><style>@page Section1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:36pt}div.Section1{page:Section1}body{font-family:Calibri}</style></head><body><div class=Section1>"+jdDoc(P,1)+"</div></body></html>",
-      u=document.createElement('a');u.href=URL.createObjectURL(new Blob(['\ufeff'+h],{type:'application/msword'}));u.download=jdFn(P,'.doc');document.body.appendChild(u);u.click();u.remove();
+      mh=docMht(h),u=document.createElement('a');u.href=URL.createObjectURL(mh?new Blob([mh],{type:'application/msword'}):new Blob(['\ufeff'+h],{type:'application/msword'}));u.download=jdFn(P,'.doc');document.body.appendChild(u);u.click();u.remove();
 }
 // ---- Tampilan soal terkunci di Daftar Asesmen ----
 function lkBn(a){if(!a.LOCK)return '';var x=a.LOCK;return '<div class=lkb>'+ic('lock',16)+'<span><b>Soal terkunci</b> \u2014 masuk jadwal \u201C'+esc(x.n)+'\u201D: ujian '+jdTgl(x.d)+' pukul '+jdJam(x.j)+'. Siswa baru dapat mengerjakan 10 menit sebelumnya.'+(U.sa?'':' Soal tidak dapat dibuka atau diubah sampai saat itu.')+'</span></div>'}
@@ -2823,16 +2888,19 @@ function mpc(n){n=String(n||'').trim();if(MPC[n])return MPC[n];var h=-1,s=60;for
   return MPC[n]={bg:hex_(h,s,94),ac:hex_(h,s,40),tx:hex_(h,s,24),bd:hex_(h,s,78)}}
 function mpb(n){if(!n)return '';var c=mpc(n);return '<span class=mpb style="background:'+c.bg+';color:'+c.tx+';border:1px solid '+c.bd+'">'+esc(n)+'</span>'}
 /* ===== Generate jadwal otomatis untuk satu tabel rombel ===== */
-var JGN=null,JGP={st:'07:30',du:90,jd:15,ms:2};
+var JGN=null,JGP={st:'07:30',du:90,ms:3,b:[{on:1,nama:'Istirahat 1',d:15,af:1},{on:1,nama:'Istirahat 2',d:30,af:2}]};
 function jdGnT(j,k,v){jdSync();var V=JD.jj[j].kls[k].vk[v];JGN=JGN===V?null:V;jdView()}
-function jdGp(){var g=function(i){return $('#'+i)};if(!g('gn1'))return;JGP={st:g('gn1').value||'07:30',du:Math.max(20,+g('gn2').value||90),jd:Math.max(0,+g('gn3').value||0),ms:Math.max(1,+g('gn4').value||2)}}
-function jdGnP(){return '<div class=jdgn><b>\u26A1 Generate jadwal otomatis</b><label>Jam mulai<input type=time id=gn1 value="'+JGP.st+'" onchange="jdGp()"></label><label>Durasi sesi (menit)<input type=number id=gn2 min=20 max=240 value='+JGP.du+' onchange="jdGp()"></label><label>Jeda antar sesi (menit)<input type=number id=gn3 min=0 max=120 value='+JGP.jd+' onchange="jdGp()"></label><label>Maks sesi / hari<input type=number id=gn4 min=1 max=6 value='+JGP.ms+' onchange="jdGp()"></label>'
-  +'<button onclick="jdGo()">Buat Jadwal</button><button class=o onclick="JGN=null;jdView()">Tutup</button><small>Mata pelajaran dibagi rata ke semua hari pada tabel ini. Pengawas tidak akan bentrok jam dengan tabel lain, dan mata pelajaran yang sama di hari yang sama dijadwalkan pada jam berbeda dari rombel lain.</small></div>'}
+function jdGp(){var g=function(i){return $('#'+i)};if(!g('gn1'))return;
+  JGP.st=g('gn1').value||'07:30';JGP.du=Math.max(20,+g('gn2').value||90);JGP.ms=Math.max(1,+g('gn4').value||2);
+  JGP.b.forEach(function(b,i){var c=g('gbc'+i);if(!c)return;b.on=c.checked?1:0;b.nama=(g('gbn'+i).value||'').trim()||('Istirahat '+(i+1));b.d=Math.max(1,Math.min(120,+g('gbd'+i).value||15));b.af=Math.max(1,Math.min(10,+g('gba'+i).value||1))})}
+function jdGnP(){return '<div class=jdgn><b>\u26A1 Generate jadwal otomatis</b><label>Jam mulai<input type=time id=gn1 value="'+JGP.st+'" onchange="jdGp()"></label><label>Durasi sesi (menit)<input type=number id=gn2 min=20 max=240 value='+JGP.du+' onchange="jdGp()"></label><label>Maks sesi / hari<input type=number id=gn4 min=1 max=6 value='+JGP.ms+' onchange="jdGp()"></label>'
+  +'<div class=jdgb><b>\u2615 Jadwal istirahat <small style=\"font-weight:400;color:#7b6a6d\">(disisipkan otomatis di antara sesi; nama bisa diganti, posisi bisa digeser naik / turun pada kolom hari)</small></b>'+JGP.b.map(function(b,i){return '<div class=jdgbr><label class=jdgc><input type=checkbox id=gbc'+i+(b.on?' checked':'')+' onchange=\"jdGp()\"> Aktif</label><label>Nama<input type=text id=gbn'+i+' maxlength=40 value=\"'+esc(b.nama)+'\" onchange=\"jdGp()\"></label><label>Durasi (menit)<input type=number id=gbd'+i+' min=1 max=120 value='+b.d+' onchange=\"jdGp()\"></label><label>Setelah sesi ke-<input type=number id=gba'+i+' min=1 max=10 value='+b.af+' onchange=\"jdGp()\"></label></div>'}).join('')+'</div>'
+  +'<button onclick=\"jdGo()\">Buat Jadwal</button><button class=o onclick=\"JGN=null;jdView()\">Tutup</button><small>Mata pelajaran dibagi rata ke semua hari pada tabel ini (kode soal otomatis memakai yang terbaru). Pengawas tidak akan bentrok jam dengan tabel lain, dan mata pelajaran yang sama di hari yang sama dijadwalkan pada jam berbeda dari rombel lain.</small></div>'}
 function jdGo(){
   jdSync();jdGp();var J,K,V=JGN;if(!V)return;JD.jj.forEach(function(a){a.kls.forEach(function(b){if(b.vk.indexOf(V)>=0){J=a;K=b}})});if(!K)return;
   var days=[];V.hari.forEach(function(h){if(h.tgl&&days.indexOf(h.tgl)<0)days.push(h.tgl)});if(!days.length)days=jdDays();days.sort();
   if(!days.length)return alert('Isi tanggal pada kolom hari, atau isi rentang tanggal periode terlebih dahulu.');
-  var as=jdAsF(J.jenjang,K.kelas,V.v),mp=[],kd={};as.forEach(function(a){if(!kd[a.MAPEL]){kd[a.MAPEL]=a;mp.push(a.MAPEL)}});mp.sort();
+  var as=jdAsF(J.jenjang,K.kelas,V.v).slice().sort(jdNewer),mp=[],kd={};as.forEach(function(a){if(!kd[a.MAPEL]){kd[a.MAPEL]=a;mp.push(a.MAPEL)}});mp.sort();
   if(!mp.length)return alert('Belum ada soal untuk '+J.jenjang+' '+K.kelas+(V.v?' '+V.v:' (pilih rombel dahulu)')+'.');
   if(!JG.length)return alert('Data guru (pengawas) belum tersedia.');
   var had=false;V.hari.forEach(function(h){h.sesi.forEach(function(x){if(x.mapel||x.kode||x.pi)had=true})});
@@ -2841,30 +2909,31 @@ function jdGo(){
   jdEach(function(x,c){if(c.V===V||!x.dari||!x.sampai)return;ot.push({t:c.H.tgl,a:jdMin(x.dari),b:jdMin(x.sampai),m:x.mapel,p:x.pi,s:c.K===K});if(x.pi)load[x.pi]=(load[x.pi]||0)+1});
   var ov=function(a,b,c,d){return a<d&&c<b},st0=jdMin(JGP.st),D=days.length,M=mp.length,rot=Math.max(0,K.vk.indexOf(V))%M;
   var left=mp.slice(rot).concat(mp.slice(0,rot)),cnt=days.map(function(d,i){return Math.floor(M/D)+(i<M%D?1:0)});
-  var mOK=function(t,a,b,m){return !ot.some(function(o){return o.s&&o.t==t&&o.m==m&&ov(a,b,o.a,o.b)})};
+  var bk=function(k){var q=0;JGP.b.forEach(function(b){if(b.on&&b.af<=k)q+=b.d});return q};var mOK=function(t,a,b,m){return !ot.some(function(o){return o.s&&o.t==t&&o.m==m&&ov(a,b,o.a,o.b)})};
   var pick=function(t,a,b){var best='',bl=1e9;JG.forEach(function(g){if(ot.some(function(o){return o.p==g.i&&o.t==t&&ov(a,b,o.a,o.b)}))return;var l=(load[g.i]||0)+(own[g.i]||0)*3;if(l<bl){bl=l;best=g.i}});return best};
   var mk=function(m,a,b,pi){return {dari:jdHM(a),sampai:jdHM(b),mapel:m,kode:kd[m].KODE,nama:kd[m].NAMA,pi:pi,pn:''}};
-  var res=days.map(function(t){return {tgl:t,sesi:[]}}),end={};
+  var res=days.map(function(t){return {tgl:t,sesi:[]}}),end={},dOff={};
   days.forEach(function(t,di){
     var best=null;
     [0,15,30,45,60,90,120,150,180].some(function(off){
       var ps=left.slice(),ss=[],ok=true,sc2=0;
       for(var k=0;k<cnt[di];k++){
-        var a=st0+off+k*(JGP.du+JGP.jd),b=a+JGP.du,mi=-1;if(b>1080){ok=false;break}
+        var a=st0+off+k*JGP.du+bk(k),b=a+JGP.du,mi=-1;if(b>1080){ok=false;break}
         for(var q=0;q<ps.length;q++){if(mOK(t,a,b,ps[q])){mi=q;break}}
         if(mi<0){ok=false;break}
         var m=ps.splice(mi,1)[0],pi=pick(t,a,b);if(!pi)ok=false;else sc2++;sc2+=10;ss.push({m:m,a:a,b:b,pi:pi});
       }
-      if(!best||sc2>best.sc)best={sc:sc2,ss:ss};return ok;
+      if(!best||sc2>best.sc)best={sc:sc2,ss:ss,off:off};return ok;
     });
-    best.ss.forEach(function(s){left.splice(left.indexOf(s.m),1);if(s.pi)own[s.pi]=(own[s.pi]||0)+1;res[di].sesi.push(mk(s.m,s.a,s.b,s.pi));end[t]=Math.max(end[t]||0,s.b)});
+    dOff[t]=best.off;best.ss.forEach(function(s){left.splice(left.indexOf(s.m),1);if(s.pi)own[s.pi]=(own[s.pi]||0)+1;res[di].sesi.push(mk(s.m,s.a,s.b,s.pi));end[t]=Math.max(end[t]||0,s.b)});
   });
   var un=[]; // mapel sisa: coba tambahkan setelah sesi terakhir pada hari yang masih muat
-  left.slice().forEach(function(m){var ok=false;days.some(function(t,di){var a=(end[t]||st0)+(end[t]?JGP.jd:0),b=a+JGP.du;if(b>1080||!mOK(t,a,b,m))return false;var pi=pick(t,a,b);if(!pi)return false;own[pi]=(own[pi]||0)+1;res[di].sesi.push(mk(m,a,b,pi));end[t]=b;ok=true;return true});if(!ok)un.push(m)});
-  var n=0,np=0;res.forEach(function(h){n+=h.sesi.length;h.sesi.forEach(function(x){if(!x.pi)np++});if(!h.sesi.length)h.sesi.push(jdSesi(null))});
+  left.slice().forEach(function(m){var ok=false;days.some(function(t,di){var nn=res[di].sesi.length,a=st0+(dOff[t]||0)+nn*JGP.du+bk(nn),b=a+JGP.du;if(b>1080||!mOK(t,a,b,m))return false;var pi=pick(t,a,b);if(!pi)return false;own[pi]=(own[pi]||0)+1;res[di].sesi.push(mk(m,a,b,pi));end[t]=b;ok=true;return true});if(!ok)un.push(m)});
+  res.forEach(function(h){var sn=h.sesi.length,out=[];h.sesi.forEach(function(x,i){out.push(x);var c=i+1;if(c>=sn)return;var e=jdMin(x.sampai);JGP.b.forEach(function(b){if(b.on&&b.af==c){out.push({br:1,nama:b.nama,dari:jdHM(e),sampai:jdHM(e+b.d)});e+=b.d}})});h.sesi=out}); // sisipkan istirahat 1 / 2 di antara sesi
+  var n=0,np=0;res.forEach(function(h){h.sesi.forEach(function(x){if(x.br)return;n++;if(!x.pi)np++});if(!h.sesi.length)h.sesi.push(jdSesi(null))});
   V.hari=res;JGN=null;jdFill();jdView();
   toast('Jadwal dibuat: '+(n-np+np)+' sesi pada '+D+' hari.');
-  if(np||un.length)alert((np?np+' sesi belum mendapat pengawas (semua pengawas sudah bertugas pada jam yang sama). Pilih manual pada kolom pengawas.\n':'')+(un.length?'Belum terjadwal (waktu/pengawas tidak cukup): '+un.join(', ')+'. Coba kurangi durasi/jeda atau tambah maks sesi per hari.':''));
+  if(np||un.length)alert((np?np+' sesi belum mendapat pengawas (semua pengawas sudah bertugas pada jam yang sama). Pilih manual pada kolom pengawas.\n':'')+(un.length?'Belum terjadwal (waktu/pengawas tidak cukup): '+un.join(', ')+'. Coba kurangi durasi atau tambah maks sesi per hari.':''));
 }
 /* ===== Toolbar editor soal + Rumus ===== */
 var FXR=null,FXA={};
@@ -3053,6 +3122,8 @@ var _ue=usEdit;usEdit=function(o,no){var h=_ue(o,no);if(UT!='Siswa')return h;
 var _uH=usersHTML;usersHTML=function(){var h=_uH();if(UT=='Siswa'){var H=UD[0],c=H.indexOf('VARIASI KELAS'),d={};UD.slice(1).forEach(function(r){if(r[c])d[r[c]]=1});h+='<datalist id=dlv>'+Object.keys(d).map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>'}return h};
 /* ===== Dokumen (Rombel, Absensi, BNBA): PDF, JPG, Word, Excel, Print ===== */
 var XDW=718; // lebar isi halaman (px): A4 tegak 718 / mendatar 1047 (setelah margin 10 mm), dipakai ukur & render agar sama
+// kop surat landscape untuk dokumen mendatar (Jadwal Mata Pelajaran); tanpa kop landscape -> kop biasa
+function xdKopL(W,t){if(KOPL){if(W)return KOPLH(1,1187);return '<img src="'+KOPL.u+'" style="width:100%;height:'+Math.round(XDW*KOPL.h/KOPL.w)+'px;display:block" alt="">'}return xdKop(W,t)}
 function xdKop(W,t){var T=TC(),m=T.m,F=T.f+',Georgia,serif';
   if(!W&&KOPD)return '<img src="'+KOPD.u+'" style="width:100%;height:'+Math.round(XDW*KOPD.h/KOPD.w)+'px;display:block">';
   return '<table width=100% cellpadding=0 cellspacing=0 style="background:'+m+';color:#fff;border-collapse:collapse"><tr>'+(W?'':'<td width=74 style="padding:10px 0 10px 16px"><img src="'+esc(sc.logo||LOGO)+'" height=52 style="background:#fff;border-radius:50%;padding:3px;display:block"></td>')+'<td style="padding:10px 16px;font-family:'+F+'"><div style="font-size:19px;font-weight:700;color:#fff">'+esc(sc.nama)+'</div><div style="font-size:11px;letter-spacing:2.5px;color:#f3dd8a">'+esc(t)+'</div></td>'+(W?'':LXTD())+'</tr></table>'}
@@ -4057,7 +4128,7 @@ function rbGo(gi,b){
   api('rombelAssign',U.nik,PW,g.j,g.k,g.v,l,'add').then(function(n){sisSet(l,{'JENJANG':g.j,'KELAS':g.k,'VARIASI KELAS':g.v,'TAHUN AJARAN':sc.ta||RB.ta,'STATUS':'Aktif'});RB.ta=sc.ta||RB.ta;mclose(b);rbView();if($('#utb'))usRows();toast(n+' siswa dimasukkan ke rombel '+g.v)}).catch(function(e){alert(e)});
 }
 /* ===== Gambar Kop Sekolah (header dokumen Word / PDF) ===== */
-var KOPD=null,KOPP=null;
+var KOPD=null,KOPP=null,KOPL=null,KOPLP=null;
 function loadKop(force){
   if(!sc.kop){KOPD=null;KOPP=null;return Promise.resolve(null)}
   if(KOPD&&!force)return Promise.resolve(KOPD);
@@ -4076,7 +4147,28 @@ function loadKop(force){
   }).catch(function(){KOPD=null;KOPP=null;return null});
   return KOPP;
 }
-function kopReady(){return sc.kop?loadKop():Promise.resolve(null)}
+/* Kop Surat Landscape: dipakai Jadwal Mata Pelajaran & Penjadwalan Asesmen (dokumen mendatar) */
+function loadKopL(force){
+  if(!sc.kopl){KOPL=null;KOPLP=null;return Promise.resolve(null)}
+  if(KOPL&&!force)return Promise.resolve(KOPL);
+  if(KOPLP&&!force)return KOPLP;
+  KOPLP=api('kopData',U.nik,PW,'l').then(function(u){
+    if(!u||u.indexOf('data:')!=0)throw 0;
+    return new Promise(function(ok,no){
+      var im=new Image();
+      im.onload=function(){
+        var W=Math.min(2400,im.naturalWidth),H=Math.round(im.naturalHeight*W/im.naturalWidth),cv=document.createElement('canvas');
+        cv.width=W;cv.height=H;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);
+        KOPL={u:cv.toDataURL('image/jpeg',.92),w:W,h:H};ok(KOPL);
+      };
+      im.onerror=function(){no('img')};im.src=u;
+    });
+  }).catch(function(){KOPL=null;KOPLP=null;return null});
+  return KOPLP;
+}
+// gambar kop landscape: web / cetak / PDF / JPG = lebar penuh; Word = ukuran piksel tetap (wpx) agar tidak melebihi halaman
+function KOPLH(W,wpx){var K=KOPL;if(!K)return '';if(W)return '<img src="'+K.u+'" width='+wpx+' height='+Math.round(wpx*K.h/K.w)+' style="display:block" alt="">';return '<img src="'+K.u+'" style="width:100%;display:block" alt="">'}
+function kopReady(){return Promise.all([sc.kop?loadKop():null,sc.kopl?loadKopL():null]).then(function(r){return r[0]})}
 function KOPH(t){return '<img src="'+KOPD.u+'" style="width:100%;display:block;margin-bottom:6px" alt=""><div style="text-align:center;font-family:var(--fh);font-weight:700;font-size:16px;color:var(--md);margin:4px 0 12px;letter-spacing:1px">'+esc(t||'LAPORAN HASIL ASESMEN')+'</div>'}
 // ---- Pengaturan Awal / Identitas Sistem (khusus Super Admin) ----
 function wzv(k){var e=document.getElementById('wz_'+k);return e?String(e.value||'').trim():''}
@@ -5939,9 +6031,9 @@ function loginBox(){
   return '<div class=box><h3>'+ic('user',18)+' Username Login</h3><small>Tentukan data yang dipakai sebagai username saat masuk, termasuk saat memindai QR Code. Isi QR Code pada kartu mengikuti pilihan ini (dapat diubah lagi saat mencetak kartu). Pengguna yang belum memiliki NIP / NISN tetap dapat masuk memakai NIK / NIS.</small>'
    +'<h4 style="margin:14px 0 4px">Login Guru / SDM</h4>'+op('lgg',g,[['nik','NIK','Username memakai NIK (bawaan)'],['nip','NIP','Username memakai NIP'],['both','NIK atau NIP','Keduanya dapat dipakai']])
    +'<h4 style="margin:14px 0 4px">Login Siswa</h4>'+op('lgs',s,[['nis','NIS','Username memakai NIS (bawaan)'],['nisn','NISN','Username memakai NISN'],['both','NIS atau NISN','Keduanya dapat dipakai']])
-   +'<div style="margin-top:12px"><button onclick="lgSave()">'+ic('save',15)+' Simpan Pengaturan Login</button></div></div>'}
+   +'<div style="margin-top:12px"><button onclick="lgnSave()">'+ic('save',15)+' Simpan Pengaturan Login</button></div></div>'}
 function lgPick(r){[].forEach.call(document.querySelectorAll('input[name='+r.name+']'),function(i){i.closest('label').classList.toggle('on',i.checked)})}
-function lgSave(){var g=document.querySelector('input[name=lgg]:checked'),s=document.querySelector('input[name=lgs]:checked');if(!g||!s)return;
+function lgnSave(){var g=document.querySelector('input[name=lgg]:checked'),s=document.querySelector('input[name=lgs]:checked');if(!g||!s)return;
   api('saveLgn',U.nik,PW,g.value,s.value).then(function(){sc.lgg=g.value;sc.lgs=s.value;toast('Pengaturan username login tersimpan')}).catch(function(e){alert(e)})}
 var _cdTaBox=taBox;taBox=function(){return _cdTaBox()+loginBox()};
 
@@ -6891,7 +6983,10 @@ function skBox(){lgInit();
    +'<div class=lgs><details><summary style="cursor:pointer;font-weight:700;color:var(--m)"><span class=n style="display:none"></span>4. Gambar Kop Sendiri <span style="font-weight:400;font-size:12px;color:#7b6a6d">(opsional, lanjutan)</span></summary><p style="margin:8px 0;font-size:12.5px;color:#7b6a6d">Pakai gambar kop (header) buatan sendiri untuk semua dokumen Word dan PDF, menggantikan kop standar (logo + nama sekolah). Gunakan gambar lebar, mis. 2000 \u00D7 350 px.</p>'
    +'<input type=hidden id=sk value="'+esc(sc.kop||'')+'"><div id=kpv style="border:1px dashed #cbbfc2;border-radius:8px;padding:6px;margin-bottom:8px;background:#fff">'+(sc.kop?'<img src="'+esc(sc.kop)+'" style="width:100%;display:block" alt="Kop sekolah">':'<small style="color:#999">Belum ada gambar kop sekolah.</small>')+'</div>'
    +'<label class="btn o">'+ic('upload',15)+' Upload Gambar Kop<input type=file hidden accept="image/*" onchange="upKop(this)"></label> <button class=o onclick="kopDel()">Hapus Kop</button></details></div>'
-   +'<div class=lgbar><button onclick="lgSave()">'+ic('save',15)+' Simpan Identitas &amp; Logo</button><small style="color:#7b6a6d">Satu tombol menyimpan nama, logo, dan kop sekaligus.</small></div>'
+   +'<div class=lgs><h4><span class=n>5</span> Kop Surat Landscape <span style=\"font-weight:400;font-size:12px;color:#7b6a6d\">(opsional)</span></h4><p>Dipakai khusus untuk dokumen <b>landscape</b>: Jadwal Mata Pelajaran dan Penjadwalan Asesmen (cetak, PDF, JPG, dan Word) agar tampil lebih rapi. Gunakan gambar yang lebar, mis. 3000 \u00D7 400 px. Jika kosong, dipakai kop biasa.</p>'
+   +'<div style=\"margin-left:32px\"><input type=hidden id=skl value=\"'+esc(sc.kopl||'')+'\"><div id=kplv style=\"border:1px dashed #cbbfc2;border-radius:8px;padding:6px;margin-bottom:8px;background:#fff\">'+(sc.kopl?'<img src=\"'+esc(sc.kopl)+'\" style=\"width:100%;display:block\" alt=\"Kop surat landscape\">':'<small style=\"color:#999\">Belum ada gambar kop surat landscape.</small>')+'</div>'
+   +'<label class=\"btn o\">'+ic('upload',15)+' Upload Kop Landscape<input type=file hidden accept=\"image/*\" onchange=\"upKopL(this)\"></label> <button type=button class=o onclick=\"kopLDel()\">Hapus Kop Landscape</button></div></div>'
+   +'<div class=lgbar><button onclick="lgSave()">'+ic('save',15)+' Simpan Identitas &amp; Logo</button><small style="color:#7b6a6d">Satu tombol menyimpan nama, logo, kop, dan kop landscape sekaligus.</small></div>'
    +(U&&U.su?'<div style="margin-top:16px;border-top:1px solid #eadfe1;padding-top:12px"><h4 style="margin:0 0 4px">Identitas Sistem</h4><p style="color:#7b6a6d;margin:0 0 8px;font-size:13px">Gmail, spreadsheet utama, folder Drive, alamat GitHub Pages, dan server TURN.</p><button class=o onclick="idWizard()">Buka Pengaturan Identitas Sistem</button></div>':'')+'</div>'+(setTimeout(lgPv,0),'')}
 function lgExHTML(){return LGM.ex.map(function(x,i){return '<div class=c><div class=pv>'+(x.u?'<img src="'+esc(x.u)+'" alt="">':'Logo '+(i+1))+'</div><input type=text maxlength=40 placeholder="Nama (mis. Yayasan)" value="'+esc(x.n)+'" oninput="LGM.ex['+i+'].n=this.value;lgPv()">'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><label class="btn o">'+ic('upload',13)+' '+(x.u?'Ganti':'Unggah')+'<input type=file hidden accept="image/*" onchange="lgEx(this,'+i+')"></label>'+(x.u?'<button type=button class="d sm" onclick="lgExDel('+i+')">Hapus</button>':'')+'</div></div>'}).join('')}
@@ -6901,8 +6996,26 @@ function lgMain(inp){var f=inp.files&&inp.files[0];inp.value='';if(!f)return;toa
 function lgMainReset(){$('#sl').value='';$('#lgp0').src=LOGO;lgPv();toast('Logo standar dipakai. Klik Simpan Identitas & Logo.')}
 function lgEx(inp,i){var f=inp.files&&inp.files[0];inp.value='';if(!f)return;toast('Mengunggah logo...');upl(f,'logo').then(function(u){LGM.ex[i].u=u;$('#lgx3').innerHTML=lgExHTML();lgPv();toast('Logo terunggah. Klik Simpan Identitas & Logo.')}).catch(function(e){alert(e)})}
 function lgExDel(i){LGM.ex[i]={u:'',n:''};$('#lgx3').innerHTML=lgExHTML();lgPv()}
-function lgSave(){var nm=$('#sn').value.trim();if(!nm)return alert('Nama sekolah wajib diisi.');var logo=$('#sl').value,kop=$('#sk').value,ex=LGM.ex.filter(function(x){return x.u}).map(function(x){return {u:x.u,n:x.n,kp:LGM.pl.kp,kk:LGM.pl.kk,ap:LGM.pl.ap}});
-  toast('Menyimpan...');go('saveSchool',U.nik,PW,nm,logo,kop).then(function(){return api('saveLogoX',U.nik,PW,ex)}).then(function(L){sc=Object.assign({},sc,{nama:nm,logo:logo,kop:kop,lgx:L});KOPD=null;KOPP=null;loadKop();toast('Identitas & logo tersimpan');mgmt('sk')}).catch(function(e){alert(e)})}
+function upKopL(inp){
+  var f=inp.files&&inp.files[0];inp.value='';if(!f)return;toast('Memproses gambar kop landscape...');
+  var fr=new FileReader();
+  fr.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var W=Math.min(2400,im.naturalWidth),H=Math.round(im.naturalHeight*W/im.naturalWidth),cv=document.createElement('canvas');
+      cv.width=W;cv.height=H;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);
+      var b64=cv.toDataURL('image/jpeg',.92).split(',')[1];
+      go('uploadFile',U.nik,PW,'kop-sekolah-landscape.jpg','image/jpeg',b64,'kopl').then(function(url){
+        $('#skl').value=url;$('#kplv').innerHTML='<img src="'+esc(url)+'" style="width:100%;display:block" alt="Kop surat landscape">';toast('Kop landscape terunggah. Klik Simpan Identitas & Logo.');
+      }).catch(function(e){alert(e)});
+    };
+    im.onerror=function(){alert('File gambar tidak dapat dibaca')};im.src=fr.result;
+  };
+  fr.readAsDataURL(f);
+}
+function kopLDel(){$('#skl').value='';$('#kplv').innerHTML='<small style="color:#999">Belum ada gambar kop surat landscape.</small>';toast('Kop landscape dihapus. Klik Simpan Identitas & Logo.')}
+function lgSave(){var nm=$('#sn').value.trim();if(!nm)return alert('Nama sekolah wajib diisi.');var logo=$('#sl').value,kop=$('#sk').value,kopl=$('#skl')?$('#skl').value:(sc.kopl||''),ex=LGM.ex.filter(function(x){return x.u}).map(function(x){return {u:x.u,n:x.n,kp:LGM.pl.kp,kk:LGM.pl.kk,ap:LGM.pl.ap}});
+  toast('Menyimpan...');go('saveSchool',U.nik,PW,nm,logo,kop,kopl).then(function(){return api('saveLogoX',U.nik,PW,ex)}).then(function(L){sc=Object.assign({},sc,{nama:nm,logo:logo,kop:kop,kopl:kopl,lgx:L});KOPD=null;KOPP=null;KOPL=null;KOPLP=null;loadKop();loadKopL();toast('Identitas & logo tersimpan');mgmt('sk')}).catch(function(e){alert(e)})}
 lgxBox=function(){return ''};
 
 </script>
@@ -8611,7 +8724,7 @@ function plSign(){var t=PL.D.ttd||{};if(t.show==0)return '';var dn=PL.dense,sp=d
   return '<table width=100% cellspacing=0 cellpadding=0 style="margin-top:'+(dn?8:12)+'px;font-family:Inter,Segoe UI,Arial,sans-serif;font-size:'+(dn?10.5:11.5)+'px;color:#222"><tr><td width=50% align=center valign=top style="border:0;padding:0;background:none">Mengetahui,<br><b>Kepala Sekolah</b><div style="height:'+sp+'px"></div><b><u>'+L(t.ksn,'..............................')+'</u></b><br>'+(t.ks?'NIP. '+esc(t.ks):'&nbsp;')+'</td>'
    +'<td width=50% align=center valign=top style="border:0;padding:0;background:none">..........................., ........................ 20....<br><b>Wakil Kepala Sekolah Bidang Kurikulum</b><div style="height:'+sp+'px"></div><b><u>'+L(t.wkn,'..............................')+'</u></b><br>'+(t.wk?'NIP. '+esc(t.wk):'&nbsp;')+'</td></tr></table>'}
 function plSheet(it,doc){var D=PL.D,T=TC(),m=T.m,mt=T.mt,runs=plRuns(D),R=Math.max.apply(null,runs.map(function(x){return x.tl.length})),nd=D.cfg.hari.length,F='font-family:Inter,Segoe UI,Arial,sans-serif;',
-  kop=doc?(typeof KOPD!='undefined'&&KOPD?Math.round(PLPW*KOPD.h/KOPD.w):74):0,kR=0,jR=0;
+  kop=doc?(typeof KOPL!='undefined'&&KOPL?Math.round(PLPW*KOPL.h/KOPL.w):(typeof KOPD!='undefined'&&KOPD?Math.round(PLPW*KOPD.h/KOPD.w):74)):0,kR=0,jR=0;
   for(var i=0;i<R;i++){if(runs.some(function(u){return u.tl[i]&&u.tl[i].t=='jp'}))kR++;else jR++}
   var calc=function(g){return Math.floor((PLPH-kop-58-32-g-jR*22-16)/Math.max(1,kR))},sg=(doc&&D.ttd.show!=0)?122:0,rh=doc?calc(sg):50;
   PL.dense=0;if(doc&&sg&&rh<30){sg=92;rh=calc(sg);PL.dense=1}rh=Math.max(17,Math.min(54,rh));
@@ -8633,7 +8746,7 @@ function plSheet(it,doc){var D=PL.D,T=TC(),m=T.m,mt=T.mt,runs=plRuns(D),R=Math.m
 function plLabel(it){return it.k=='r'?'Kelas '+plRn(it.r):it.g.nama}
 function plSub(it){var D=PL.D;return 'Tahun Ajaran '+(D.ta||'-')+' \u2022 Semester '+(D.smt=='2'?'Genap':'Ganjil')+' \u2022 '+D.jenjang+' \u2022 '+plCount(it)+' sesi per minggu'}
 function plPages(items,W){var T=TC(),m=T.m,m2=T.m2,mt=T.mt,F=T.f+',Georgia,serif',old=window.XDW;window.XDW=PLPW;var out=[];
-  items.forEach(function(it,n){var head=xdKop(W,'JADWAL MATA PELAJARAN')+'<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;margin-top:8px"><tr><td style="background:'+mt+';border-left:7px solid '+m2+';padding:7px 14px;font-family:'+F+'"><div style="font-size:16px;font-weight:700;color:'+m+'">'+esc(plLabel(it))+'</div><div style="font-size:11.5px;color:#555;margin-top:2px">'+esc(plSub(it))+'</div></td></tr></table>';
+  items.forEach(function(it,n){var head=xdKopL(W,'JADWAL MATA PELAJARAN')+'<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;margin-top:8px"><tr><td style="background:'+mt+';border-left:7px solid '+m2+';padding:7px 14px;font-family:'+F+'"><div style="font-size:16px;font-weight:700;color:'+m+'">'+esc(plLabel(it))+'</div><div style="font-size:11.5px;color:#555;margin-top:2px">'+esc(plSub(it))+'</div></td></tr></table>';
     out.push('<div data-pj=1'+(n?' style="page-break-before:always"':'')+'><div data-pb=1 style="font-family:Inter,Segoe UI,Arial,sans-serif;color:#222;background:#fff">'+head+plSheet(it,1)+plSign()+'</div></div>')});window.XDW=old;return out.join('')}
 /* ---- pratinjau ---- */
 function plViewH(){var D=PL.D,items=plItems(),sel=PL.vw=='r'?D.R.map(function(r,i){return [String(i),plRn(r)]}):plGurus().map(function(g){return [g.id,g.nama]}),
