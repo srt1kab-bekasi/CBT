@@ -9806,4 +9806,120 @@ html:is([data-hd=float],[data-hd=garis],[data-hd=kaca],[data-hd=emas],[data-hd=p
 @media(max-width:900px){html[data-hd=diagonal] header h1~.av{color:#fff}}
 html[data-hd=kaca] header{background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(var(--mr),.13) 60%,rgba(var(--mr2),.16))!important}
 </style>
+<script>
+/* ===== Layar proses: animasi loading + kata + persentase untuk aksi yang butuh waktu =====
+   Dipasang di lapisan paling akhir pada api(): hanya fungsi yang terdaftar di PGX_MAP yang menampilkan layar ini.
+   Persentase bersifat perkiraan (mengikuti lama proses yang biasa), lalu langsung 100% saat server selesai.
+   Aksi cepat (< 0,3 detik) tidak menampilkan apa-apa. Tidak dipasang pada jalur ujian siswa. */
+(function(){
+var st=document.createElement('style');st.id='pgxcss';
+st.textContent=[
+'.pgx{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(43,26,29,.36);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}',
+'.pgx.on{display:flex;animation:pgxIn .22s ease both}',
+'.pgxc{width:min(430px,100%);background:#fff;border-radius:22px;padding:22px 22px 18px;border:1px solid rgba(122,16,34,.12);box-shadow:0 24px 60px rgba(122,16,34,.26)}',
+'.pgxh{display:flex;align-items:center;gap:14px}',
+'.pgxi{position:relative;width:56px;height:56px;border-radius:17px;background:rgba(122,16,34,.08);flex:none;display:grid;place-items:center;transition:background .3s}',
+'.pgxi:before{content:"";position:absolute;inset:8px;border-radius:50%;border:3px solid rgba(122,16,34,.14);border-top-color:var(--m,#7a1022);animation:pgxSp .9s linear infinite}',
+'.pgxi i{width:10px;height:10px;border-radius:50%;background:var(--m,#7a1022);animation:pgxPl 1.2s ease-in-out infinite}',
+'.pgxk{display:none;width:26px;height:26px;stroke:#2e9e5b;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}',
+'.pgx.ok .pgxi{background:rgba(46,158,91,.13)}.pgx.ok .pgxi:before,.pgx.ok .pgxi i{display:none}.pgx.ok .pgxk{display:block;animation:pgxPop .35s ease both}',
+'.pgxt{font-size:16px;font-weight:800;color:var(--m,#7a1022);line-height:1.25}',
+'.pgxs{font-size:13px;color:#7b6a6d;margin-top:3px;min-height:18px}',
+'.pgxb{margin-top:18px;display:flex;align-items:center;gap:12px}',
+'.pgxr{flex:1;height:10px;border-radius:99px;background:#f3e6e8;overflow:hidden}',
+'.pgxf{position:relative;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--m2,#a31d33),var(--m,#7a1022));overflow:hidden}',
+'.pgxf:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:pgxSh 1.4s ease-in-out infinite}',
+'.pgx.ok .pgxf{background:linear-gradient(90deg,#49b97a,#2e9e5b)}.pgx.ok .pgxf:after{animation:none;opacity:0}',
+'.pgxp{min-width:56px;text-align:center;font-weight:800;font-size:14px;color:var(--m,#7a1022);background:rgba(122,16,34,.08);border-radius:10px;padding:4px 8px;font-variant-numeric:tabular-nums}',
+'.pgx.ok .pgxp{color:#2e9e5b;background:rgba(46,158,91,.13)}',
+'.pgxn{margin-top:12px;font-size:11.5px;color:#9a8a8d}',
+'@keyframes pgxIn{from{opacity:0}to{opacity:1}}@keyframes pgxSp{to{transform:rotate(360deg)}}',
+'@keyframes pgxPl{0%,100%{transform:scale(.6);opacity:.55}50%{transform:scale(1.15);opacity:1}}',
+'@keyframes pgxSh{to{transform:translateX(100%)}}@keyframes pgxPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}',
+'@media(prefers-reduced-motion:reduce){.pgx.on,.pgxi:before,.pgxi i,.pgxf:after,.pgx.ok .pgxk{animation:none}}'
+].join('\n');
+document.head.appendChild(st);
+
+/* ---- peta aksi: nama fungsi server -> {t:judul, s:[kata tiap tahap], e:perkiraan detik} ---- */
+function big(a){var m=0;a.forEach(function(x){if(typeof x=='string'&&x.length>m)m=x.length});return m}
+var PGX_MAP={
+  saveAsesmen:function(a){var o=a[2]||{},n=(o.rooms&&o.rooms.length)||1;
+    return o.kode?{t:'Menyimpan perubahan asesmen',s:['Menyimpan soal','Memperbarui spreadsheet rombel','Merapikan data'],e:4+2*n}
+      :{t:'Membuat asesmen baru',s:['Menyimpan soal','Membuat database hasil tiap rombel','Menyiapkan lembar jawaban','Menyelesaikan'],e:6+5*n}},
+  copyAsesmen:function(){return {t:'Menyalin soal asesmen',s:['Membaca soal','Membuat database baru','Menyalin isi soal'],e:12}},
+  delAsesmen:function(){return {t:'Menghapus asesmen',s:['Menghapus data','Merapikan daftar'],e:4}},
+  importUsers:function(a){var n=(a[3]&&a[3].length)||0;return {t:'Mengimpor data',s:['Membaca file','Memeriksa data','Menyimpan ke database'],e:6+n/60}},
+  jadwalSave:function(){return {t:'Menyimpan jadwal asesmen',s:['Memeriksa jadwal','Menyimpan jadwal','Mengunci soal terjadwal'],e:5}},
+  saveSchool:function(){return {t:'Menyimpan identitas sekolah',s:['Menyimpan nama dan logo','Menyimpan kop surat'],e:4}},
+  saveLogoX:function(){return {t:'Menyimpan identitas sekolah',s:['Menyimpan logo tambahan','Menyelesaikan'],e:3}},
+  uploadFile:function(a){var k=String(a[5]||''),kb=Math.round(big(a)*.75/1024);
+    return {t:/^kop/.test(k)?'Mengunggah gambar kop':k=='logo'?'Mengunggah logo':'Mengunggah file',s:['Mengirim file ('+kb+' KB)','Menyimpan ke Drive','Menyiapkan tautan'],e:3+kb/400}},
+  lmsUpload:function(a){var kb=Math.round(big(a)*.75/1024);return {t:'Mengunggah file',s:['Mengirim file ('+kb+' KB)','Menyimpan ke Drive'],e:3+kb/400}},
+  dbSiswaSave:function(a){var o=a[2]||{};if(o.id)return null;return o.link?{t:'Mendaftarkan database siswa',s:['Memeriksa spreadsheet','Menyimpan pengaturan'],e:5}
+      :{t:'Membuat database siswa baru',s:['Membuat spreadsheet','Menyiapkan lembar data','Menyelesaikan'],e:12}},
+  taSet:function(){return {t:'Menerapkan tahun ajaran',s:['Memperbarui tahun ajaran','Menaikkan kelas siswa','Menyimpan perubahan'],e:8}},
+  prepExport:function(){return {t:'Menyiapkan ekspor hasil',s:['Membaca hasil ujian','Menyusun lembar ekspor'],e:8}},
+  periodeLap:function(){return {t:'Menyusun laporan periode',s:['Membaca jadwal periode','Menghitung nilai tiap rombel','Menyusun laporan'],e:15}}
+};
+window.PGX_MAP=PGX_MAP;
+
+var PG={jobs:[],el:null,raf:0,seq:0};
+function build(){
+  if(PG.el)return PG.el;
+  var d=document.createElement('div');d.className='pgx';d.setAttribute('role','status');d.setAttribute('aria-live','polite');
+  d.innerHTML='<div class=pgxc><div class=pgxh><div class=pgxi><i></i><svg class=pgxk viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><div class=pgxt></div><div class=pgxs></div></div></div>'
+    +'<div class=pgxb><div class=pgxr><div class=pgxf></div></div><div class=pgxp>0%</div></div><div class=pgxn></div></div>';
+  document.body.appendChild(d);PG.el=d;return d;
+}
+function pct(j,now){
+  if(j.end){var k=Math.min(1,(now-j.end)/380);return j.p0+(100-j.p0)*(1-Math.pow(1-k,3))}
+  var t=(now-j.t0)/1000,e=Math.max(2,j.e),p=92*(1-Math.exp(-t/(e/2.3)));
+  if(t>e*1.5)p+=Math.min(6,(t-e*1.5)*.15);        // sedikit merayap agar tidak terlihat macet
+  return Math.max(j.p||0,Math.min(98,p));
+}
+function cur(){for(var i=PG.jobs.length-1;i>=0;i--)if(PG.jobs[i].vis)return PG.jobs[i];return null}
+function tick(){
+  PG.raf=0;var j=cur(),el=PG.el;
+  if(!j){if(el)el.classList.remove('on','ok');return}
+  el=build();var now=Date.now(),p=pct(j,now);if(!j.end)j.p=p;else j.pp=p;
+  var s=j.s,ix=Math.min(s.length-1,Math.floor(Math.min(p,91.9)/(92/s.length)));
+  el.classList.add('on');el.classList.toggle('ok',!!j.end);
+  el.querySelector('.pgxt').textContent=j.t;
+  el.querySelector('.pgxs').textContent=j.end?'Selesai':(now-j.t0>j.e*1600?'Masih diproses, mohon tunggu sebentar lagi\u2026':s[ix]+'\u2026');
+  el.querySelector('.pgxf').style.width=p.toFixed(1)+'%';
+  el.querySelector('.pgxp').textContent=Math.round(p)+'%';
+  el.querySelector('.pgxn').textContent=j.end?'':'Mohon tunggu, jangan menutup halaman'+(j.e>=6?' \u2022 perkiraan \u00B1'+Math.max(5,Math.round(j.e/5)*5)+' detik':'');
+  PG.raf=requestAnimationFrame(tick);
+}
+function kick(){if(!PG.raf)PG.raf=requestAnimationFrame(tick)}
+function drop(j){var i=PG.jobs.indexOf(j);if(i>=0)PG.jobs.splice(i,1);clearTimeout(j.sh);clearTimeout(j.gd);kick()}
+function start(c){
+  var j={t:c.t,s:c.s&&c.s.length?c.s:['Memproses'],e:c.e||6,t0:Date.now(),p:0,vis:0,end:0,id:++PG.seq};
+  PG.jobs.push(j);
+  j.sh=setTimeout(function(){j.vis=1;kick()},c.d==null?300:c.d);   // aksi cepat tidak memunculkan layar
+  j.gd=setTimeout(function(){drop(j)},180000);                       // pengaman: tidak pernah menggantung
+  return j;
+}
+function stop(j,ok){
+  clearTimeout(j.sh);
+  if(!ok||!j.vis){drop(j);return}
+  j.end=Date.now();j.p0=j.p;kick();
+  setTimeout(function(){drop(j)},750);                               // tampilkan 100% sejenak
+}
+window.pgxRun=function(t,s,e,fn){var j=start({t:t,s:s,e:e,d:0}),p;try{p=Promise.resolve(fn())}catch(x){stop(j,0);return Promise.reject(x)}
+  return p.then(function(r){stop(j,1);return r},function(x){stop(j,0);throw x})};
+
+/* ---- pasang di api() ---- */
+var _api=api;
+api=function(f){
+  var m=PGX_MAP[f];if(!m)return _api.apply(this,arguments);
+  var a=[].slice.call(arguments,1),c=null;try{c=m(a)}catch(x){c=null}
+  if(!c)return _api.apply(this,arguments);
+  var j=start(c),p;
+  try{p=_api.apply(this,arguments)}catch(x){stop(j,0);throw x}
+  return p.then(function(r){stop(j,1);return r},function(x){stop(j,0);throw x});
+};
+window.__pgx=PG;
+})();
+</script>
 </body></html>
