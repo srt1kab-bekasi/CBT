@@ -1120,7 +1120,6 @@ function doLogin(m) {
                     hkInit();
                     if (U.setup) { idWizard(); return [3, 5]; }
                     loadKop();
-                    loadKopL();
                     refL().catch(function () { });
                     intro();
                     if (U.su && sc && sc.bt) idWizard();
@@ -6972,8 +6971,11 @@ function dbAdd(){var n=$('#dbnn').value.trim(),l=$('#dbnl').value.trim();if(!n)r
 '.lgw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0 32px}.lgw label{display:inline-flex;gap:7px;align-items:center;border:1.5px solid rgba(var(--mr),.2);border-radius:20px;padding:6px 12px;font-size:12.5px;cursor:pointer;background:#fff}.lgw label.on{background:var(--mt);border-color:var(--m);font-weight:700}.lgw input{width:auto;margin:0}',
 '.lgpv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0 32px;padding:8px 12px;border-radius:12px;background:linear-gradient(135deg,var(--m2,#a31d36),var(--m));color:#fff}.lgpv img{height:38px;width:auto;background:#fff;border-radius:50%;padding:3px;object-fit:contain}.lgpv b{font-family:var(--fh,Georgia,serif)}',
 '.lgbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #eadfe1}'].join('\n');document.head.appendChild(st)})();
-var LGM={ex:[],pl:{kp:1,kk:1,ap:0}};
-function lgInit(){var L=(sc.lgx||[]).slice(0,3).map(function(x){return {u:x.u,n:x.n||''}});while(L.length<3)L.push({u:'',n:''});LGM.ex=L;var f=(sc.lgx||[])[0];LGM.pl=f?{kp:f.kp?1:0,kk:f.kk?1:0,ap:f.ap?1:0}:{kp:1,kk:1,ap:0}}
+var LGSET={ex:[],pl:{kp:1,kk:1,ap:0}};
+function lgInit(){var L=(sc.lgx||[]).slice(0,3).map(function(x){return {u:x.u,n:x.n||''}});while(L.length<3)L.push({u:'',n:''});LGSET.ex=L;var f=(sc.lgx||[])[0];LGSET.pl=f?{kp:f.kp?1:0,kk:f.kk?1:0,ap:f.ap?1:0}:{kp:1,kk:1,ap:0}}
+function kplBox(){try{return '<div class=lgs><h4><span class=n>5</span> Kop Surat Landscape <span style=\"font-weight:400;font-size:12px;color:#7b6a6d\">(opsional)</span></h4><p>Dipakai khusus untuk dokumen <b>landscape</b>: Jadwal Mata Pelajaran dan Penjadwalan Asesmen (cetak, PDF, JPG, dan Word) agar tampil lebih rapi. Gunakan gambar yang lebar, mis. 3000 \u00D7 400 px. Jika kosong, dipakai kop biasa.</p>'
+   +'<div style=\"margin-left:32px\"><input type=hidden id=skl value=\"'+esc(sc.kopl||'')+'\"><div id=kplv style=\"border:1px dashed #cbbfc2;border-radius:8px;padding:6px;margin-bottom:8px;background:#fff\">'+(sc.kopl?'<img src=\"'+esc(sc.kopl)+'\" style=\"width:100%;display:block\" alt=\"Kop surat landscape\">':'<small style=\"color:#999\">Belum ada gambar kop surat landscape.</small>')+'</div>'
+   +'<label class=\"btn o\">'+ic('upload',15)+' Upload Kop Landscape<input type=file hidden accept=\"image/*\" onchange=\"upKopL(this)\"></label> <button type=button class=o onclick=\"kopLDel()\">Hapus Kop Landscape</button></div></div>'}catch(e){try{console.error(e)}catch(x){}return ''}} // kotak Kop Landscape berdiri sendiri: kalau gagal, kotak identitas tetap tampil
 function skBox(){lgInit();
   return '<div class=box><h3>'+ic('school',18)+' Identitas &amp; Logo Sekolah</h3>'
    +'<div class=lgs><h4><span class=n>1</span> Nama Sekolah</h4><p>Tampil di halaman login, kartu, dan semua dokumen.</p><div style="margin-left:32px"><input id=sn value="'+esc(sc.nama)+'" placeholder="Nama sekolah" style="margin:0;width:100%"></div></div>'
@@ -6983,19 +6985,17 @@ function skBox(){lgInit();
    +'<div class=lgs><details><summary style="cursor:pointer;font-weight:700;color:var(--m)"><span class=n style="display:none"></span>4. Gambar Kop Sendiri <span style="font-weight:400;font-size:12px;color:#7b6a6d">(opsional, lanjutan)</span></summary><p style="margin:8px 0;font-size:12.5px;color:#7b6a6d">Pakai gambar kop (header) buatan sendiri untuk semua dokumen Word dan PDF, menggantikan kop standar (logo + nama sekolah). Gunakan gambar lebar, mis. 2000 \u00D7 350 px.</p>'
    +'<input type=hidden id=sk value="'+esc(sc.kop||'')+'"><div id=kpv style="border:1px dashed #cbbfc2;border-radius:8px;padding:6px;margin-bottom:8px;background:#fff">'+(sc.kop?'<img src="'+esc(sc.kop)+'" style="width:100%;display:block" alt="Kop sekolah">':'<small style="color:#999">Belum ada gambar kop sekolah.</small>')+'</div>'
    +'<label class="btn o">'+ic('upload',15)+' Upload Gambar Kop<input type=file hidden accept="image/*" onchange="upKop(this)"></label> <button class=o onclick="kopDel()">Hapus Kop</button></details></div>'
-   +'<div class=lgs><h4><span class=n>5</span> Kop Surat Landscape <span style=\"font-weight:400;font-size:12px;color:#7b6a6d\">(opsional)</span></h4><p>Dipakai khusus untuk dokumen <b>landscape</b>: Jadwal Mata Pelajaran dan Penjadwalan Asesmen (cetak, PDF, JPG, dan Word) agar tampil lebih rapi. Gunakan gambar yang lebar, mis. 3000 \u00D7 400 px. Jika kosong, dipakai kop biasa.</p>'
-   +'<div style=\"margin-left:32px\"><input type=hidden id=skl value=\"'+esc(sc.kopl||'')+'\"><div id=kplv style=\"border:1px dashed #cbbfc2;border-radius:8px;padding:6px;margin-bottom:8px;background:#fff\">'+(sc.kopl?'<img src=\"'+esc(sc.kopl)+'\" style=\"width:100%;display:block\" alt=\"Kop surat landscape\">':'<small style=\"color:#999\">Belum ada gambar kop surat landscape.</small>')+'</div>'
-   +'<label class=\"btn o\">'+ic('upload',15)+' Upload Kop Landscape<input type=file hidden accept=\"image/*\" onchange=\"upKopL(this)\"></label> <button type=button class=o onclick=\"kopLDel()\">Hapus Kop Landscape</button></div></div>'
+   +kplBox()
    +'<div class=lgbar><button onclick="lgSave()">'+ic('save',15)+' Simpan Identitas &amp; Logo</button><small style="color:#7b6a6d">Satu tombol menyimpan nama, logo, kop, dan kop landscape sekaligus.</small></div>'
    +(U&&U.su?'<div style="margin-top:16px;border-top:1px solid #eadfe1;padding-top:12px"><h4 style="margin:0 0 4px">Identitas Sistem</h4><p style="color:#7b6a6d;margin:0 0 8px;font-size:13px">Gmail, spreadsheet utama, folder Drive, alamat GitHub Pages, dan server TURN.</p><button class=o onclick="idWizard()">Buka Pengaturan Identitas Sistem</button></div>':'')+'</div>'+(setTimeout(lgPv,0),'')}
-function lgExHTML(){return LGM.ex.map(function(x,i){return '<div class=c><div class=pv>'+(x.u?'<img src="'+esc(x.u)+'" alt="">':'Logo '+(i+1))+'</div><input type=text maxlength=40 placeholder="Nama (mis. Yayasan)" value="'+esc(x.n)+'" oninput="LGM.ex['+i+'].n=this.value;lgPv()">'
+function lgExHTML(){return LGSET.ex.map(function(x,i){return '<div class=c><div class=pv>'+(x.u?'<img src="'+esc(x.u)+'" alt="">':'Logo '+(i+1))+'</div><input type=text maxlength=40 placeholder="Nama (mis. Yayasan)" value="'+esc(x.n)+'" oninput="LGSET.ex['+i+'].n=this.value;lgPv()">'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><label class="btn o">'+ic('upload',13)+' '+(x.u?'Ganti':'Unggah')+'<input type=file hidden accept="image/*" onchange="lgEx(this,'+i+')"></label>'+(x.u?'<button type=button class="d sm" onclick="lgExDel('+i+')">Hapus</button>':'')+'</div></div>'}).join('')}
-function lgPlHTML(){var P=[['kp','Kartu Siswa & SDM'],['kk','Kop dokumen & laporan'],['ap','Header aplikasi']];return P.map(function(x){return '<label class="'+(LGM.pl[x[0]]?'on':'')+'"><input type=checkbox'+(LGM.pl[x[0]]?' checked':'')+' onchange="LGM.pl.'+x[0]+'=this.checked?1:0;this.parentNode.classList.toggle(\'on\',this.checked)">'+x[1].replace('&','&amp;')+'</label>'}).join('')}
-function lgPv(){var e=$('#lgpv');if(!e)return;var im=['<img src="'+esc(($('#sl')&&$('#sl').value)||LOGO)+'" alt="">'].concat(LGM.ex.filter(function(x){return x.u}).map(function(x){return '<img src="'+esc(x.u)+'" alt="">'}));e.innerHTML='<span style="font-size:11px;opacity:.85;width:100%">Pratinjau kop</span>'+im.join('')+'<b>'+esc(($('#sn')&&$('#sn').value)||sc.nama)+'</b>'}
+function lgPlHTML(){var P=[['kp','Kartu Siswa & SDM'],['kk','Kop dokumen & laporan'],['ap','Header aplikasi']];return P.map(function(x){return '<label class="'+(LGSET.pl[x[0]]?'on':'')+'"><input type=checkbox'+(LGSET.pl[x[0]]?' checked':'')+' onchange="LGSET.pl.'+x[0]+'=this.checked?1:0;this.parentNode.classList.toggle(\'on\',this.checked)">'+x[1].replace('&','&amp;')+'</label>'}).join('')}
+function lgPv(){var e=$('#lgpv');if(!e)return;var im=['<img src="'+esc(($('#sl')&&$('#sl').value)||LOGO)+'" alt="">'].concat(LGSET.ex.filter(function(x){return x.u}).map(function(x){return '<img src="'+esc(x.u)+'" alt="">'}));e.innerHTML='<span style="font-size:11px;opacity:.85;width:100%">Pratinjau kop</span>'+im.join('')+'<b>'+esc(($('#sn')&&$('#sn').value)||sc.nama)+'</b>'}
 function lgMain(inp){var f=inp.files&&inp.files[0];inp.value='';if(!f)return;toast('Mengunggah logo...');upl(f,'logo').then(function(u){$('#sl').value=u;$('#lgp0').src=u;lgPv();toast('Logo terunggah. Klik Simpan Identitas & Logo.')}).catch(function(e){alert(e)})}
 function lgMainReset(){$('#sl').value='';$('#lgp0').src=LOGO;lgPv();toast('Logo standar dipakai. Klik Simpan Identitas & Logo.')}
-function lgEx(inp,i){var f=inp.files&&inp.files[0];inp.value='';if(!f)return;toast('Mengunggah logo...');upl(f,'logo').then(function(u){LGM.ex[i].u=u;$('#lgx3').innerHTML=lgExHTML();lgPv();toast('Logo terunggah. Klik Simpan Identitas & Logo.')}).catch(function(e){alert(e)})}
-function lgExDel(i){LGM.ex[i]={u:'',n:''};$('#lgx3').innerHTML=lgExHTML();lgPv()}
+function lgEx(inp,i){var f=inp.files&&inp.files[0];inp.value='';if(!f)return;toast('Mengunggah logo...');upl(f,'logo').then(function(u){LGSET.ex[i].u=u;$('#lgx3').innerHTML=lgExHTML();lgPv();toast('Logo terunggah. Klik Simpan Identitas & Logo.')}).catch(function(e){alert(e)})}
+function lgExDel(i){LGSET.ex[i]={u:'',n:''};$('#lgx3').innerHTML=lgExHTML();lgPv()}
 function upKopL(inp){
   var f=inp.files&&inp.files[0];inp.value='';if(!f)return;toast('Memproses gambar kop landscape...');
   var fr=new FileReader();
@@ -7014,8 +7014,8 @@ function upKopL(inp){
   fr.readAsDataURL(f);
 }
 function kopLDel(){$('#skl').value='';$('#kplv').innerHTML='<small style="color:#999">Belum ada gambar kop surat landscape.</small>';toast('Kop landscape dihapus. Klik Simpan Identitas & Logo.')}
-function lgSave(){var nm=$('#sn').value.trim();if(!nm)return alert('Nama sekolah wajib diisi.');var logo=$('#sl').value,kop=$('#sk').value,kopl=$('#skl')?$('#skl').value:(sc.kopl||''),ex=LGM.ex.filter(function(x){return x.u}).map(function(x){return {u:x.u,n:x.n,kp:LGM.pl.kp,kk:LGM.pl.kk,ap:LGM.pl.ap}});
-  toast('Menyimpan...');go('saveSchool',U.nik,PW,nm,logo,kop,kopl).then(function(){return api('saveLogoX',U.nik,PW,ex)}).then(function(L){sc=Object.assign({},sc,{nama:nm,logo:logo,kop:kop,kopl:kopl,lgx:L});KOPD=null;KOPP=null;KOPL=null;KOPLP=null;loadKop();loadKopL();toast('Identitas & logo tersimpan');mgmt('sk')}).catch(function(e){alert(e)})}
+function lgSave(){var nm=$('#sn').value.trim();if(!nm)return alert('Nama sekolah wajib diisi.');var logo=$('#sl').value,kop=$('#sk').value,kopl=$('#skl')?$('#skl').value:(sc.kopl||''),ex=LGSET.ex.filter(function(x){return x.u}).map(function(x){return {u:x.u,n:x.n,kp:LGSET.pl.kp,kk:LGSET.pl.kk,ap:LGSET.pl.ap}});
+  toast('Menyimpan...');go('saveSchool',U.nik,PW,nm,logo,kop,kopl).then(function(){return api('saveLogoX',U.nik,PW,ex)}).then(function(L){sc=Object.assign({},sc,{nama:nm,logo:logo,kop:kop,kopl:kopl,lgx:L});KOPD=null;KOPP=null;KOPL=null;KOPLP=null;loadKop();toast('Identitas & logo tersimpan');mgmt('sk')}).catch(function(e){alert(e)})}
 lgxBox=function(){return ''};
 
 </script>
