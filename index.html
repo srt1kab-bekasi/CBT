@@ -12563,5 +12563,120 @@ function rpUnlock() { try { ['rpov', 'rpkv'].forEach(function (id) { var e = doc
 var _mgmt22 = mgmt;
 mgmt = function () { rpUnlock(); return _mgmt22.apply(this, arguments); };
 
+/* =========================== PATCH 23: Elegan v2 — alur halaman kontinu, kartu utuh, ikon poin, rata kiri-kanan =========================== */
+var ELR = '<style>.elz table{margin:0;border-collapse:collapse;border-spacing:0;width:100%}.elz td,.elz th{padding:0;border:0;background:none;vertical-align:top;text-align:left;font-weight:normal}.elz p{margin:0}.elz ul,.elz ol{margin:0;padding:0;list-style:none}.elz *{box-sizing:border-box}</style>';
+function rpElDomOf(h) { var d = document.createElement('div'); d.innerHTML = h; return d; }
+/* HTML/teks isi -> daftar atom: sub (judul kecil), p (paragraf), bul/num/let (butir), raw (tabel) */
+function rpElAtoms(html) { var out = [], root = rpElDomOf(String(html == null ? '' : html).replace(/^<!--rt-->/, ''));
+  var line = function (nodes) { var d = document.createElement('div'); nodes.forEach(function (n) { d.appendChild(n.cloneNode(true)); }); var h = d.innerHTML.trim(), tx = (d.textContent || '').replace(/ /g, ' ').trim(); if (!tx && !/<img|<svg/i.test(h)) return;
+    var one = d.childNodes.length == 1 && d.firstChild.nodeType == 1 && /^(B|STRONG)$/.test(d.firstChild.tagName), m = /^(\d{1,2})[.)]\s+([\s\S]*)$/.exec(h), m2 = !m && /^([a-z])[.)]\s+([\s\S]*)$/.exec(h);
+    if (one && tx.length < 110 && !/^(\d{1,2})[.)]\s/.test(tx)) out.push({ k: 'sub', t: d.firstChild.innerHTML }); else if (m) out.push({ k: 'num', n: m[1], t: m[2] }); else if (m2) out.push({ k: 'let', n: m2[1], t: m2[2] }); else out.push({ k: 'p', t: h }); };
+  var walk = function (par) { var buf = [], flush = function () { if (buf.length) { line(buf); buf = []; } };
+    Array.prototype.forEach.call(par.childNodes, function (n) { if (n.nodeType == 1) { var tg = n.tagName;
+        if (tg == 'BR') { flush(); return; }
+        if (tg == 'UL' || tg == 'OL') { flush(); var i = 0; Array.prototype.forEach.call(n.children, function (li) { if (li.tagName != 'LI') return; i++; out.push({ k: tg == 'OL' ? 'num' : 'bul', n: String(i), t: li.innerHTML.trim() }); }); return; }
+        if (/^(P|DIV|H[1-6]|BLOCKQUOTE)$/.test(tg)) { flush(); walk(n); return; }
+        if (tg == 'TABLE') { flush(); out.push({ k: 'raw', t: n.outerHTML }); return; } }
+      buf.push(n); }); flush(); };
+  walk(root); return out; }
+function rpElMin(a) { var s = 0, t = String(a.t || '').replace(/<[^>]+>/g, ' '), re = /(\d+)\s*(?:menit|mnt)/gi, m; while ((m = re.exec(t))) s += parseInt(m[1], 10); return s; }
+/* kartu dari baris tabel 1 kolom: judul + huruf + atom */
+function rpElCards(rows) { var out = []; rows.forEach(function (r) { var x0 = r[0], o = (x0 && typeof x0 == 'object' && !Array.isArray(x0) && 'v' in x0) ? x0 : null, x = o ? o.v : x0;
+    if (o && o.b && o.bg && String(o.bg).toLowerCase() != '#ffffff') { out.push({ g: String(x) }); return; }
+    var raw = String(x == null ? '' : x).replace(/^<!--rt-->/, ''), mm = raw.match(/^<font color="[^"]*"><b>([\s\S]*?)<\/b><\/font><br>([\s\S]*)$/), prev = out[out.length - 1];
+    if (!mm && prev && prev.atoms) { prev.atoms = prev.atoms.concat(rpElAtoms(raw)); return; } // potongan lanjutan dari poin yang sama: gabung kembali
+    var ttl = mm ? mm[1] : '', ltr = '', lt = ttl.match(/^([A-Za-z0-9]{1,3})\.\s+([\s\S]*)$/); if (lt) { ltr = lt[1]; ttl = lt[2]; }
+    out.push({ id: ltr, title: ttl, atoms: rpElAtoms(mm ? mm[2] : raw) }); });
+  out.forEach(function (cd) { if (!cd.atoms) return; var pl = cd.title.replace(/<[^>]+>/g, ''), tl = 0; cd.atoms.forEach(function (a) { tl += String(a.t || '').replace(/<[^>]+>/g, '').length; });
+    cd.len = tl; cd.hero = /^(topik|materi pokok|tema)\b/i.test(pl); cd.chk = /(kktp|kriteria|indikator|ceklis|refleksi|keberhasilan)/i.test(pl);
+    cd.stage = /(langkah|kegiatan pembelajaran|pengalaman belajar|kegiatan inti)/i.test(pl) && cd.atoms.filter(function (a) { return a.k == 'sub' && /(awal|inti|penutup|pendahuluan|pembuka)/i.test(a.t.replace(/<[^>]+>/g, '')); }).length >= 2;
+    if (cd.stage) cd.atoms.forEach(function (a, i) { if (a.k == 'sub' && /(awal|inti|penutup|pendahuluan|pembuka)/i.test(a.t.replace(/<[^>]+>/g, ''))) { a.k = 'stage'; var mi = rpElMin({ t: a.t }); if (!mi) for (var q = i + 1; q < cd.atoms.length && cd.atoms[q].k != 'stage' && !(cd.atoms[q].k == 'sub' && /(awal|inti|penutup)/i.test(cd.atoms[q].t)); q++) mi += rpElMin(cd.atoms[q]); a.min = mi; } });
+    var kinds = {}; cd.atoms.forEach(function (a) { kinds[a.k] = 1; }); cd.mini = !cd.hero && !cd.stage && !kinds.raw && !kinds.sub && cd.atoms.length <= 6 && cd.len <= 560; });
+  return out; }
+function rpElC(T, s, W, inv) { var m = T.m; return { m: m, ac: T.a || T.m2 || m, tn: T.mt || rpTint(m, .12), ln: rpTint(m, .24), W: W, inv: !!inv, fs: 12.5 + Math.max(-2, Math.min(3, (Number(s.ukuran) || 11) - 11)), SF: (s.font && s.font != 'auto' ? s.font : 'Fraunces') + ',Georgia,Times New Roman,serif', mu: '#6b6264' }; }
+function rpElIco(a, c, chk) { var W = c.W, bg = c.inv ? 'rgba(255,255,255,.22)' : c.tn, fg = c.inv ? '#ffffff' : c.m;
+  if (a.k == 'num') return W ? '<span style="background:' + c.tn + ';color:' + c.m + ';font-weight:bold">&nbsp;' + esc(a.n) + '&nbsp;</span>' : '<span style="display:inline-block;width:21px;height:21px;line-height:21px;border-radius:50%;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:11.5px;text-align:center">' + esc(a.n) + '</span>';
+  if (a.k == 'let') return W ? '<span style="color:' + c.m + ';font-weight:bold">' + esc(a.n) + '.</span>' : '<span style="display:inline-block;width:19px;height:19px;line-height:19px;border-radius:6px;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:11px;text-align:center">' + esc(a.n) + '</span>';
+  if (chk) return W ? '<span style="color:' + c.m + ';font-weight:bold">&#10003;</span>' : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="' + fg + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin-top:2px"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>';
+  return W ? '<span style="color:' + c.ac + '">&#9632;</span>' : '<span style="display:inline-block;width:8px;height:8px;margin:7px 0 0 4px;border-radius:50%;background:' + (c.inv ? '#ffffff' : c.ac) + '"></span>'; }
+function rpElAtomH(a, c, chk, si) { var col = c.inv ? '#ffffff' : '#222222', base = 'padding:0 0 6px;font-size:' + c.fs + 'px;line-height:1.55;color:' + col + ';text-align:justify;text-justify:inter-word;word-wrap:break-word;';
+  if (a.k == 'raw') return '<div style="padding:0 0 6px">' + a.t + '</div>';
+  if (a.k == 'stage') { var st = si % 3 == 1, bg = st ? c.m : c.tn, fg = st ? '#ffffff' : c.m; return '<table width="100%" cellspacing="0" cellpadding="0" style="margin:6px 0 8px"><tr><td style="background:' + bg + ';color:' + fg + ';padding:8px 14px;border-radius:10px 0 0 10px;font-size:' + (c.fs - 1) + 'px;font-weight:800;letter-spacing:1.2px">' + String(a.t).replace(/<[^>]+>/g, '').replace(/\s*\(\s*\d+\s*(?:menit|mnt)\s*\)/i, '').toUpperCase() + '</td>' + (a.min ? '<td align="right" style="background:' + bg + ';color:' + fg + ';padding:6px 14px;border-radius:0 10px 10px 0;font-family:' + c.SF + ';font-weight:700;font-size:17px;white-space:nowrap">' + a.min + ' menit</td>' : '<td style="background:' + bg + ';border-radius:0 10px 10px 0">&nbsp;</td>') + '</tr></table>'; }
+  if (a.k == 'sub') return '<table width="100%" cellspacing="0" cellpadding="0" style="margin:3px 0 0"><tr><td width="16" style="padding:0 0 5px">' + (c.W ? '<span style="color:' + c.ac + '">&#9632;</span>' : '<span style="display:inline-block;width:7px;height:7px;margin-top:6px;border-radius:2px;background:' + (c.inv ? '#ffffff' : c.ac) + '"></span>') + '</td><td style="padding:0 0 5px;font-size:' + c.fs + 'px;font-weight:800;line-height:1.5;color:' + (c.inv ? '#ffffff' : c.m) + '">' + a.t + '</td></tr></table>';
+  if (a.k == 'p') return '<div style="' + base + '">' + a.t + '</div>';
+  var ind = a.k == 'let' ? '<td width="22" style="padding:0"></td>' : '', w = a.k == 'bul' ? 22 : 30;
+  return '<table width="100%" cellspacing="0" cellpadding="0"><tr>' + ind + '<td width="' + w + '" style="padding:0 0 6px">' + rpElIco(a, c, chk) + '</td><td style="' + base + '">' + a.t + '</td></tr></table>'; }
+function rpElBadge(cd, c) { var W = c.W; if (cd.id) return W ? '<span style="background:' + c.m + ';color:#fff;font-weight:bold">&nbsp;' + esc(cd.id) + '&nbsp;</span>' : '<span style="display:inline-block;width:30px;height:30px;line-height:30px;border-radius:9px;background:' + (c.inv ? '#ffffff' : c.m) + ';color:' + (c.inv ? c.m : '#ffffff') + ';font-weight:800;font-size:14px;text-align:center">' + esc(cd.id) + '</span>';
+  return W ? '<span style="color:' + c.ac + '">&#9632;</span>' : '<span style="display:inline-block;width:6px;height:22px;margin:4px 0 0 4px;border-radius:3px;background:' + (c.inv ? '#ffffff' : c.ac) + '"></span>'; }
+function rpElHd(cd, c, first, sz) { return '<table width="100%" cellspacing="0" cellpadding="0"><tr><td width="42" valign="middle" style="padding:0 10px 0 0;vertical-align:middle">' + rpElBadge(cd, c) + '</td><td valign="middle" style="vertical-align:middle;font-family:' + c.SF + ';font-weight:700;font-size:' + (sz || 16) + 'px;line-height:1.25;color:' + (c.inv ? '#ffffff' : '#1c2b2a') + '">' + cd.title + (first ? '' : ' <span style="font-family:Inter,Segoe UI,Arial,sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.8px;color:' + (c.inv ? '#ffffff' : c.mu) + '">(LANJUTAN)</span>') + '</td></tr></table>'; }
+function rpElCardH(cd, from, to, first, c0) { var c = c0, inv = !!cd.hero; if (inv) c = Object.assign({}, c0, { inv: true }); var si = 0, at = cd.atoms.slice(from, to).map(function (a) { var h = rpElAtomH(a, c, cd.chk, si); if (a.k == 'stage') si++; return '<div data-a="1">' + h + '</div>'; }).join('');
+  if (!first && cd.stage) { /* nomor tahap melanjutkan */ }
+  if (inv) return '<div style="border-radius:16px;background:' + c.m + ';color:#ffffff;padding:14px 18px 8px">' + rpElHd(cd, c, first, 20) + '<div style="padding-top:10px">' + at + '</div></div>';
+  return '<div style="border:1px solid ' + c.ln + ';border-radius:14px;overflow:hidden;background:#ffffff"><div style="background:' + c.tn + ';padding:10px 14px;border-bottom:1px solid ' + c.ln + '">' + rpElHd(cd, c, first) + '</div><div style="padding:12px 16px 6px">' + at + '</div></div>'; }
+function rpElColsH(cds, c) { var n = cds.length, tds = cds.map(function (cd, i) { var tint = n == 3 || i == 1, st = 'padding:13px 15px 7px;border-radius:14px;' + (tint ? 'background:' + c.tn + ';' : 'background:#ffffff;border:1px solid ' + c.ln + ';');
+      var at = cd.atoms.map(function (a) { return rpElAtomH(a, c, cd.chk, 0); }).join(''); return '<td width="' + Math.floor(100 / n) + '%" style="' + st + '">' + '<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:9px"><tr><td width="38" style="padding:0 8px 0 0;vertical-align:middle">' + rpElBadge(cd, c) + '</td><td style="vertical-align:middle;font-family:' + c.SF + ';font-weight:700;font-size:14.5px;line-height:1.25;color:#1c2b2a">' + cd.title + '</td></tr></table>' + at + '</td>'; });
+  return '<table width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed;border-collapse:separate"><tr>' + tds.join('<td width="12" style="padding:0"></td>') + '</tr></table>'; }
+/* ---- mesin alur: ukur lalu isi halaman sampai penuh, kartu/tabel boleh dilanjutkan ke halaman berikut ---- */
+function rpElMeasure(cw, BF) { var m = document.createElement('div'); m.className = 'elz'; m.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + cw + 'px;font-family:' + BF + ';color:#222;font-size:12px;line-height:1.4'; document.body.appendChild(m); return m; }
+function rpElDoc(P, W, s) {
+  var T = TC(), m = T.m, m2 = T.m2 || m, ac = T.a || m2, ln = rpTint(m, .24), c = rpElC(T, s, W, false), SF = c.SF, BF = (s.font && s.font != 'auto' ? s.font + ',' : '') + 'Inter,Segoe UI,Arial,sans-serif',
+    pa = W == 1 ? '#ffffff' : ((s.warnaLatar && !/^#f{6}$/i.test(s.warnaLatar)) ? s.warnaLatar : rpTint(m, .045)), por = P.orient == 'p', Wc = por ? 718 : 1047, Hc = (por ? 1047 : 718) - 10, PAD = 16, CW = Wc - PAD * 2, G = 12, RIB = 44, FOOT = 26;
+  XDW = Wc; var blocks = P.blocks.slice(), items = [], cover = null, kind = '', head = null;
+  if (blocks.length && rpElInfo(blocks[0])) { var b0 = blocks.shift(); var parts = String(b0.sub || '').split(' • '); kind = String(b0.banner || P.title || ''); head = { kind: kind, mapel: parts.length > 2 ? parts[0] : '', kelas: parts.length > 2 ? parts[1] : '', topik: parts.length > 2 ? parts.slice(2).join(' • ') : (b0.sub || '') };
+    if (!por && W != 1) items.push({ t: 'raw', h: '<div style="display:flex;gap:18px;align-items:stretch"><div style="flex:0 0 40%;display:flex;flex-direction:column"><div style="flex:1;display:flex;flex-direction:column;justify-content:center">' + rpElCover(b0, b0.rows, W, s, T, SF, BF).replace('style="position:relative;overflow:hidden;border-radius:18px;', 'style="flex:1;position:relative;overflow:hidden;border-radius:18px;display:flex;flex-direction:column;justify-content:center;') + '</div></div><div style="flex:1;min-width:0">' + rpElIdent(b0, T, ln, W) + '</div></div>' });
+    else items.push({ t: 'raw', h: rpElCover(b0, b0.rows, W, s, T, SF, BF) }, { t: 'raw', h: rpElIdent(b0, T, ln, W) }); var st = rpElStats(P, T, W); if (st) items.push({ t: 'raw', h: st }); if (!blocks.length && b0.sign) items.push({ t: 'raw', h: xdSign(b0.sign, T) }); }
+  var heading = function (b) { var a = b.ac || m, no = b.no ? '<span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:' + a + ';color:#fff;text-align:center;font-size:13px;margin-right:9px">' + b.no + '</span>' : '', ttl = '<span style="font-family:' + SF + ';font-weight:700;font-size:18px;color:' + a + '">' + no + esc(b.banner) + '</span>';
+    return '<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:6px"><tr><td style="padding:0 12px 6px 0;white-space:nowrap;vertical-align:middle">' + ttl + '</td><td width="100%" style="border-bottom:1px solid ' + ln + ';vertical-align:middle">&nbsp;</td></tr></table>' + (b.sub ? '<div style="font-size:11.5px;color:#6b6264;margin:2px 0 4px">' + esc(b.sub) + '</div>' : ''); };
+  blocks.forEach(function (b) { if (b.banner) items.push({ t: 'raw', h: heading(b), nx: 1, g: 6 });
+    var hasHead = b.cols.length == 1 && b.html == null && b.rows.some(function (r) { return /^(<!--rt-->)?<font color="[^"]*"><b>/.test(String(r[0] && typeof r[0] == 'object' && 'v' in r[0] ? r[0].v : r[0])); });
+    if (b.html != null) items.push({ t: 'raw', h: b.html + (b.cols ? xdTbl(b.cols, b.rows, T, b.sm) : '') });
+    else if (hasHead) { var cds = rpElCards(b.rows), i = 0;
+      while (i < cds.length) { var cd = cds[i];
+        if (cd.g != null) { items.push({ t: 'raw', h: rpElLbl(esc(cd.g.toUpperCase()), T, ln, W), nx: 1, g: 0 }); i++; continue; }
+        if (cd.mini) { var grp = [cd], lim = 3, j = i + 1; while (j < cds.length && cds[j].mini && grp.length < lim) { var tot = grp.concat([cds[j]]); var mx = Math.max.apply(null, tot.map(function (z) { return z.len; })); if (tot.length == 3 && mx > 300) break; if (tot.length == 2 && mx > 560) break; grp.push(cds[j]); j++; }
+          if (grp.length > 1) { items.push({ t: 'cols', cds: grp }); i += grp.length; continue; } }
+        items.push({ t: 'card', cd: cd }); i++; } }
+    else items.push({ t: 'tbl', b: b });
+    if (b.sign) items.push({ t: 'raw', h: xdSign(b.sign, T), g: 0 }); });
+  RPEL.on = 1; var out = [];
+  try {
+    var tblH = function (b, rows) { T.hc = b.ac || ''; return rpElTbl(b.cols, rows, T, b.sm, s); };
+    if (W == 1) { var all = items.map(function (it) { var h = it.t == 'raw' ? it.h : it.t == 'card' ? rpElCardH(it.cd, 0, it.cd.atoms.length, true, c) : it.t == 'cols' ? rpElColsH(it.cds, c) : tblH(it.b, it.b.rows); return '<div style="padding-bottom:' + (it.g != null ? it.g : G) + 'px">' + h + '</div>'; }).join('');
+      return '<div data-pj=1 style="background:#ffffff"><div data-pb=1 class="elz" style="font-family:' + BF + ';color:#222;font-size:12px">' + ELR + all + '</div></div>'; }
+    var M = rpElMeasure(CW, BF), Hm = function (h, g) { M.innerHTML = '<div style="display:flow-root;padding-bottom:' + g + 'px">' + h + '</div>'; return M.firstChild.getBoundingClientRect().height; };
+    var avail = function (pg) { return Hc - 14 - FOOT - (pg ? RIB : 0); }, pages = [[]], rem = avail(0), pgi = 0;
+    var newPage = function () { pages.push([]); pgi++; rem = avail(pgi); }, cur = function () { return pages[pgi]; }, push = function (h, ht, g) { cur().push({ h: h, ht: ht, g: g }); rem -= ht; };
+    var minNext = function (it) { if (!it) return 0; if (it.t == 'raw') return Hm(it.h, it.g != null ? it.g : G); if (it.t == 'cols') return Hm(rpElCardH(it.cds[0], 0, Math.min(2, it.cds[0].atoms.length), true, c), G); if (it.t == 'card') { var a = it.cd.atoms.length ? 1 : 0; return Hm(rpElCardH(it.cd, 0, Math.min(a + 1, it.cd.atoms.length), true, c), G); } return Hm(tblH(it.b, it.b.rows.slice(0, 2)), G); };
+    var redo = 0, step = function (it, idx) { var g = it.g != null ? it.g : G;
+      if (it.t == 'raw' || it.t == 'cols') { var h = it.t == 'raw' ? it.h : rpElColsH(it.cds, c), ht = Hm(h, g), need = ht + (it.nx ? minNext(items[idx + 1]) : 0);
+        if (it.t == 'cols' && ht > rem && rem >= 130 && cur().length) { items.splice.apply(items, [idx, 1].concat(it.cds.map(function (z) { return { t: 'card', cd: z }; }))); redo = 1; return; } /* sisa halaman masih lega: kolom dipecah jadi kartu agar halaman terisi */
+        if (need > rem && cur().length) newPage(); push(h, ht, g); cur()[cur().length - 1].nx = it.nx; return; }
+      if (it.t == 'card') { var cd = it.cd, n = cd.atoms.length, from = 0, first = true; if (!n) { var h0 = rpElCardH(cd, 0, 0, true, c), t0 = Hm(h0, g); if (t0 > rem && cur().length) newPage(); push(h0, t0, g); return; }
+        while (from < n) { var full = Hm(rpElCardH(cd, from, n, first, c), g); if (full <= rem) { push(rpElCardH(cd, from, n, first, c), full, g); break; }
+          /* ukur tiap atom lalu isi sisa halaman sebanyak mungkin */
+          M.innerHTML = '<div style="display:flow-root">' + rpElCardH(cd, from, n, first, c) + '</div>'; var ats = M.querySelectorAll('[data-a]'), hs = [], sum = 0; Array.prototype.forEach.call(ats, function (e) { var r = e.getBoundingClientRect().height + 0; hs.push(r); sum += r; }); var over = full - g - sum, k = 0, acc = over; while (k < hs.length && acc + hs[k] <= rem) { acc += hs[k]; k++; }
+          var minK = Math.min(2, n - from); if (k < minK) { if (cur().length) { newPage(); continue; } k = Math.max(1, k); }
+          while (k > 1 && (cd.atoms[from + k - 1].k == 'stage' || cd.atoms[from + k - 1].k == 'sub')) k--; /* judul tahap/sub selalu ikut isinya */
+          if (n - from - k == 1 && k > 1) k--; /* hindari satu butir sendirian di halaman berikutnya */
+          var hh = rpElCardH(cd, from, from + k, first, c), ht2 = Hm(hh, g); while (ht2 > rem && k > 1) { k--; hh = rpElCardH(cd, from, from + k, first, c); ht2 = Hm(hh, g); }
+          if (ht2 > rem && cur().length) { newPage(); continue; } push(hh, ht2, g); from += k; first = false; newPage(); } return; }
+      /* tabel: baris dipecah antarhalaman, kepala tabel diulang */
+      var b = it.b, rows = b.rows, nr = rows.length, f0 = 0; if (!nr) { push(tblH(b, rows), Hm(tblH(b, rows), g), g); return; }
+      while (f0 < nr) { var hf = tblH(b, rows.slice(f0)), tf = Hm(hf, g); if (tf <= rem) { push(hf, tf, g); break; }
+        M.innerHTML = '<div style="display:flow-root">' + hf + '</div>'; var trs = M.querySelectorAll('tbody tr'), th = M.querySelector('thead'), hh2 = [], sm2 = 0; Array.prototype.forEach.call(trs, function (e) { var r = e.getBoundingClientRect().height; hh2.push(r); sm2 += r; }); var ov = tf - g - sm2, kk = 0, ac2 = ov; while (kk < hh2.length && ac2 + hh2[kk] <= rem) { ac2 += hh2[kk]; kk++; }
+        if (kk < Math.min(2, nr - f0)) { if (cur().length) { newPage(); continue; } kk = Math.max(1, kk); }
+        if (nr - f0 - kk == 1 && kk > 1) kk--; var hp = tblH(b, rows.slice(f0, f0 + kk)), tp = Hm(hp, g); while (tp > rem && kk > 1) { kk--; hp = tblH(b, rows.slice(f0, f0 + kk)); tp = Hm(hp, g); }
+        if (tp > rem && cur().length) { newPage(); continue; } push(hp, tp, g); f0 += kk; newPage(); } };
+    for (var xi0 = 0; xi0 < items.length; xi0++) { redo = 0; step(items[xi0], xi0); if (redo) xi0--; }
+    document.body.removeChild(M);
+    var np = pages.filter(function (p) { return p.length; }).length, cv = head || { kind: P.title, mapel: '', kelas: '', topik: '' }, up = function (x) { return esc(String(x || '').toUpperCase()); };
+    pages.forEach(function (pg, pi) { if (!pg.length) return; var used = 0; pg.forEach(function (x) { used += x.ht; }); var left = avail(pi) - used, nsl = pg.filter(function (x, xi) { return !x.nx && xi < pg.length - 1; }).length, ex = (pi < pages.length - 1 && nsl > 0 && left > 0 && left < 260) ? Math.min(44, left / nsl) : 0;
+      var body = pg.map(function (x, xi) { return '<div style="display:flow-root;padding-bottom:' + (x.g + (xi < pg.length - 1 && !x.nx ? ex : 0)).toFixed(1) + 'px">' + x.h + '</div>'; }).join('');
+      var rib = pi ? '<table width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed"><tr><td style="background:' + m + ';color:#ffffff;padding:15px 8px 15px ' + PAD + 'px;font-size:10.5px;font-weight:800;letter-spacing:.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:58%">' + up(cv.kind) + (cv.mapel ? ' · ' + up(cv.mapel) : '') + '</td><td align="right" style="background:' + m + ';color:#ffffff;padding:15px ' + PAD + 'px;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(cv.topik) + '</td></tr></table><div style="height:5px;background:' + ac + '"></div>' : '';
+      var foot = '<div style="position:absolute;left:0;right:0;bottom:0;height:' + FOOT + 'px;padding:0 ' + PAD + 'px"><table width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid ' + ln + '"><tr><td style="padding-top:6px;font-size:10px;color:#6b6264">' + esc(sc.nama || '') + '</td><td align="right" style="padding-top:6px;font-size:10px;font-weight:700;color:' + m + '">Halaman ' + (pi + 1) + ' dari ' + np + '</td></tr></table></div>';
+      out.push('<div data-pj=1 data-fx=1 class="elz" style="position:relative;width:' + Wc + 'px;height:' + Hc + 'px;overflow:hidden;background:' + pa + ';' + (out.length ? 'page-break-before:always;' : '') + 'font-family:' + BF + ';color:#222;font-size:12px;line-height:1.4">' + ELR + rib + '<div data-pb=1 style="padding:14px ' + PAD + 'px 0">' + body + '</div>' + foot + '</div>'); });
+  } finally { RPEL.on = 0; }
+  return out.join(''); }
+
 </script>
 </body></html>
