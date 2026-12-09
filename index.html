@@ -1691,14 +1691,14 @@ function start() {
         });
     });
 }
-var BLT=0,LMK=0,LMT=0,EXS=0,MW=0;
+var BLT=0,LMK=0,LMTK=0,EXS=0,MW=0;
 var BLK_F=/^F([1-9]|1\d|2[0-4])$/,BLK_K={Meta:1,OS:1,ContextMenu:1,Apps:1,PrintScreen:1,Help:1,Pause:1,ScrollLock:1,Escape:1,BrowserBack:1,BrowserForward:1,BrowserRefresh:1,BrowserStop:1,BrowserSearch:1,BrowserFavorites:1,BrowserHome:1,LaunchMail:1,LaunchApp1:1,LaunchApp2:1,LaunchMediaPlayer:1,SelectMedia:1},CAD=0,SUPO=0,NOLK=0;
 /* Tombol yang dinonaktifkan selama ujian: Windows/Meta, F1-F24, Esc, Menu, PrintScreen, tombol browser/media, Ctrl/Alt + huruf, Ctrl+Tab, Alt+apa pun.
    Ctrl+Alt+Delete tidak pernah dikirim sistem operasi ke halaman web; yang dikenali adalah Ctrl+Alt lalu layar kehilangan fokus (khas Ctrl+Alt+Delete), atau Ctrl+Alt+Delete / Ctrl+Alt+Shift+P bila perangkat meneruskannya -> Mode Pengawas. */
 var kb=function(e){var k=e.key||'',up=e.type=='keyup';if(NOLK)return;
   if(e.ctrlKey&&e.altKey)CAD=Date.now();
   if(!up&&e.ctrlKey&&e.altKey&&(k=='Delete'||(e.shiftKey&&(k=='p'||k=='P')))){e.preventDefault();e.stopPropagation();supOpen();return false}
-  if(k=='Meta'||k=='OS'){LMK=Date.now();if(!up&&Date.now()-LMT>4000){LMT=Date.now();try{toast('Tombol Windows dinonaktifkan selama ujian')}catch(x){}}}
+  if(k=='Meta'||k=='OS'){LMK=Date.now();if(!up&&Date.now()-LMTK>4000){LMTK=Date.now();try{toast('Tombol Windows dinonaktifkan selama ujian')}catch(x){}}}
   if(k=='PrintScreen'&&up){try{navigator.clipboard.writeText(' ')}catch(x){}}
   if(BLK_F.test(k)||BLK_K[k]||e.metaKey||e.altKey||(k.length==1&&e.ctrlKey)||(e.ctrlKey&&(k=='Tab'||k=='PageUp'||k=='PageDown'))){e.preventDefault();e.stopPropagation();return false}},bu=function(e){e.preventDefault();e.returnValue='Ujian sedang berlangsung';return e.returnValue};
 function lockX(){document.addEventListener('keydown',kb,true);document.addEventListener('keyup',kb,true);addEventListener('beforeunload',bu);history.pushState(null,'',location.href);addEventListener('popstate',pb);try{navigator.keyboard&&navigator.keyboard.lock&&navigator.keyboard.lock().catch(function(){})}catch(x){}}
@@ -4079,9 +4079,9 @@ function lpWarn(C){
     +'<div class=wnf><button class=o onclick="mclose(this)">'+ic('undo',15)+' Periksa Kembali</button><button class=wnb onclick="lpGo(this)">'+ic('chart',15)+' Tetap Tampilkan Laporan</button></div></div>','wide');
 }
 /* ===== Master Rombel (dibuat manual di Data Siswa) ===== */
-var RM=[],RMload=0;
-function getRM(f){if(RMload&&!f)return Promise.resolve(RM);return api('rombelList',U.nik,PW).then(function(r){RM=r||[];RMload=1;return RM})}
-function rmNames(j,k){return RM.filter(function(r){return r.j==j&&r.k==k}).map(function(r){return r.n}).sort(jdNat)}
+var RMB=[],RMload=0; /* daftar master rombel (dulu bernama RM, bentrok dengan status modul Rencana Pembelajaran) */
+function getRM(f){if(RMload&&!f)return Promise.resolve(RMB);return api('rombelList',U.nik,PW).then(function(r){RMB=r||[];RMload=1;return RMB})}
+function rmNames(j,k){return RMB.filter(function(r){return r.j==j&&r.k==k}).map(function(r){return r.n}).sort(jdNat)}
 /* ---- pembuatan soal: seluruh rombel jenjang & kelas dimuat otomatis sebagai ruang (spreadsheet hasil per rombel) ---- */
 function rmAutoNew(){if(!RMload||E.kode)return;E.rooms=rmNames(E.jenjang,E.tingkat)}
 function rmSyncAll(){
@@ -4116,7 +4116,7 @@ function rbInit(){
 }
 function rbGroups(){
   var S=sisRows().filter(function(s){return s.st!='Lulus'&&s.ta==RB.ta}),out=[];
-  RM.filter(function(r){return !RB.jn||r.j==RB.jn}).forEach(function(r){out.push({id:r.id,j:r.j,k:r.k,v:r.n,list:S.filter(function(s){return s.j==r.j&&s.k==r.k&&s.v==r.n}).sort(function(a,b){return jdNat(a.n,b.n)})})});
+  RMB.filter(function(r){return !RB.jn||r.j==RB.jn}).forEach(function(r){out.push({id:r.id,j:r.j,k:r.k,v:r.n,list:S.filter(function(s){return s.j==r.j&&s.k==r.k&&s.v==r.n}).sort(function(a,b){return jdNat(a.n,b.n)})})});
   return out.sort(function(a,b){return jdKeys().indexOf(a.j)-jdKeys().indexOf(b.j)||(TK[a.j]||[]).indexOf(a.k)-(TK[b.j]||[]).indexOf(b.k)||jdNat(a.v,b.v)});
 }
 RB.cj=RB.cj||'SMP';RB.ck=RB.ck||'';
@@ -12088,7 +12088,7 @@ function rpnRek(M, P, lock) { var b = P.pen.bobot, s = b.kog + b.afe + b.psi;
     + '<div class=rnf><div><label>Tindak lanjut (remedial dan pengayaan)</label><textarea id=rn_tin rows=3 maxlength=900 placeholder="mis. Nilai di bawah KKTP mengikuti remedial; yang tuntas mendapat pengayaan...">' + esc(P.pen.tindak) + '</textarea></div></div>'
     + '<div class=rpact><button type=button onclick="rpnSaveRek()"' + (lock ? ' disabled' : '') + '>' + ic('save', 14) + ' Simpan Bobot & Tindak Lanjut</button></div></div>';
   var docs = [['kog', 'Kognitif'], ['afe', 'Afektif'], ['psi', 'Psikomotor'], ['rek', 'Rekap Nilai Akhir'], ['all', 'Semua (gabungan)']];
-  h += '<div class=box><h3 class=rph3>' + ic('file', 19) + ' Dokumen Penilaian</h3><div class=rlsw>' + docs.map(function (x) { return '<button type=button class="' + (RN.doc == x[0] ? 'on' : '') + '" onclick="rpnDoc(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class=rpmut style="margin:0">Berisi rubrik, lembar penilaian siswa (kosong, siap diisi), dan pedoman. Dokumen yang dipilih akan diekspor.</span><span style="flex:1"></span>' + rpExp('rpnOut(@)') + '</div></div>';
+  h += '<div class=box><h3 class=rph3>' + ic('file', 19) + ' Dokumen Penilaian</h3>' + rpsBar() + '<div class=rlsw>' + docs.map(function (x) { return '<button type=button class="' + (RN.doc == x[0] ? 'on' : '') + '" onclick="rpnDoc(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class=rpmut style="margin:0">Berisi rubrik, lembar penilaian siswa (kosong, siap diisi), dan pedoman. Dokumen yang dipilih akan diekspor.</span><span style="flex:1"></span>' + rpExp('rpnOut(@)') + '</div></div>';
   return h + rplPrev(rpnSpec(M, P.pen, RN.doc)); }
 function rpnBw() { var g = function (id) { return parseInt(rpV(id), 10) || 0; }, s = g('rn_bk') + g('rn_ba') + g('rn_bp'), e = document.getElementById('rn_bs'); if (e) { e.textContent = s + '%'; e.className = 'rnsum ' + (s == 100 ? 'ok' : 'bad'); } }
 function rpnSaveRek() { rpnRead(); var b = RN.cur.pen.bobot, s = b.kog + b.afe + b.psi; if (s != 100) return dlg('Jumlah bobot harus 100% (sekarang ' + s + '%).', 'warn'); rpnPut(function () { rpDraw(); toast('Tersimpan'); }); }
@@ -12099,13 +12099,14 @@ function rpnBlocks(M, pen, j, th) { var c = pen[j], nm = RNJ[j][0], n = c.kr.len
   c.kr.forEach(function (x, i) { rows.push([String(i + 1), RTM + '<b>' + esc(x.k) + '</b>', x.ind || '-', x.s[0] || '-', x.s[1] || '-', x.s[2] || '-', x.s[3] || '-']); });
   var rub = { banner: 'Rubrik Penilaian ' + nm, sub: (c.teknik || RNJ[j][1]), sm: 0, cols: [{ h: 'No', w: 4, a: 'center' }, { h: 'Kriteria', w: 15 }, { h: 'Indikator', w: 19 }, { h: 'Skor 4 • Sangat Baik', w: 15.5 }, { h: 'Skor 3 • Baik', w: 15.5 }, { h: 'Skor 2 • Cukup', w: 15.5 }, { h: 'Skor 1 • Perlu Bimbingan', w: 15.5 }], rows: rows };
   var wk = Math.max(6, Math.floor(54 / n * 10) / 10), cols = [{ h: 'No', w: 5, a: 'center' }, { h: 'Nama Peserta Didik', w: 100 - 5 - 8 - 8 - wk * n < 14 ? 14 : 100 - 5 - 8 - 8 - wk * n }].concat(c.kr.map(function (x, i) { return { h: 'K' + (i + 1) + ' (1–4)', w: wk, a: 'center' }; })).concat([{ h: 'Jumlah', w: 8, a: 'center' }, { h: 'Nilai', w: 8, a: 'center' }]), lr = [];
-  for (var r = 1; r <= 20; r++) { var row = [String(r), '']; for (var q = 0; q < n; q++) row.push(''); row.push('', ''); lr.push(row); }
+  var nms = rpsNames(), nr = nms.length || 20;
+  for (var r = 1; r <= nr; r++) { var row = [String(r), nms[r - 1] || '']; for (var q = 0; q < n; q++) row.push(''); row.push('', ''); lr.push(row); }
   var lem = { banner: 'Lembar Penilaian ' + nm, sub: 'K1–K' + n + ' = kriteria pada rubrik • skor maksimum ' + (4 * n) + ' • Nilai = jumlah skor ÷ ' + (4 * n) + ' × 100', sm: 0, cols: cols, rows: lr };
   var ped = { banner: 'Teknik & Pedoman Penskoran ' + nm, sub: '', sm: 0, cols: [{ h: 'Keterangan', w: 22, k: 1 }, { h: 'Isi', w: 78 }], rows: [['Teknik / Instrumen', c.teknik || '-'], ['Pedoman Penskoran', { v: RTM + esc(c.pedoman || '-').replace(/\n/g, '<br>'), bg: '#ffffff' }]] };
   return [rub, lem, ped]; }
 function rpnSpec(M, pen, which) { var d = M.d, th = TC(), info = rplInfoRows(M), b = pen.bobot, blocks = [], title;
-  var head = function (t) { return { banner: t, sub: M.m + ' • Kelas ' + M.k + ' • ' + (d.topik || ''), sm: 0, cols: RLC2, rows: info.concat([['Tujuan Pembelajaran', (rpModRowOf() ? rpTpParse(rpModRowOf().tp)[d.n] : '') || '-']]) }; };
-  var rek = function () { var rr = []; for (var r = 1; r <= 20; r++) rr.push([String(r), '', '', '', '', '', '']); var bl = [{ banner: 'Rekap Nilai Akhir', sub: 'Nilai Akhir = (Kognitif × ' + b.kog + ') + (Afektif × ' + b.afe + ') + (Psikomotor × ' + b.psi + ') ÷ 100', sm: 0, cols: [{ h: 'No', w: 5, a: 'center' }, { h: 'Nama Peserta Didik', w: 33 }, { h: 'Kognitif (' + b.kog + '%)', w: 13, a: 'center' }, { h: 'Afektif (' + b.afe + '%)', w: 13, a: 'center' }, { h: 'Psikomotor (' + b.psi + '%)', w: 13, a: 'center' }, { h: 'Nilai Akhir', w: 12, a: 'center' }, { h: 'Keterangan', w: 11, a: 'center' }], rows: rr }];
+  var head = function (t) { return { banner: t, sub: M.m + ' • Kelas ' + M.k + ' • ' + (d.topik || ''), sm: 0, cols: RLC2, rows: info.concat(rpsInfo(), [['Tujuan Pembelajaran', (rpModRowOf() ? rpTpParse(rpModRowOf().tp)[d.n] : '') || '-']]) }; };
+  var rek = function () { var rr = [], nms = rpsNames(), nr = nms.length || 20; for (var r = 1; r <= nr; r++) rr.push([String(r), nms[r - 1] || '', '', '', '', '', '']); var bl = [{ banner: 'Rekap Nilai Akhir', sub: 'Nilai Akhir = (Kognitif × ' + b.kog + ') + (Afektif × ' + b.afe + ') + (Psikomotor × ' + b.psi + ') ÷ 100', sm: 0, cols: [{ h: 'No', w: 5, a: 'center' }, { h: 'Nama Peserta Didik', w: 33 }, { h: 'Kognitif (' + b.kog + '%)', w: 13, a: 'center' }, { h: 'Afektif (' + b.afe + '%)', w: 13, a: 'center' }, { h: 'Psikomotor (' + b.psi + '%)', w: 13, a: 'center' }, { h: 'Nilai Akhir', w: 12, a: 'center' }, { h: 'Keterangan', w: 11, a: 'center' }], rows: rr }];
     if (pen.tindak) bl.push({ banner: 'Tindak Lanjut', sub: 'Remedial dan pengayaan', sm: 0, cols: [{ h: 'Keterangan', w: 100 }], rows: [[{ v: RTM + esc(pen.tindak).replace(/\n/g, '<br>'), bg: '#ffffff' }]] }); return bl; };
   if (which == 'rek') { title = 'Rekap Nilai Akhir'; blocks = [head('REKAP NILAI AKHIR')].concat(rek()); }
   else if (which == 'all') { title = 'Format Penilaian'; blocks = [head('FORMAT PENILAIAN')]; ['kog', 'afe', 'psi'].forEach(function (j) { blocks = blocks.concat(rpnBlocks(M, pen, j, th)); }); blocks = blocks.concat(rek()); }
@@ -12295,10 +12296,7 @@ function rpOptSheet() { var d = RPO.d, dr = RPO.dr || rpOptDraftOf(null);
   h += '<div class=rpog><b>Kunci saya</b><small>Memakai akun API Anda sendiri, tidak mengurangi jatah sekolah. Biaya (bila ada) ditanggung akun Anda.</small></div>' + (own.length ? own.map(function (o) { return rpOptRow(o, d, dr); }).join('') : '<div class=rpoempty>Belum ada kunci pribadi. Cocok bila Anda punya API key berbayar atau ingin tidak berbagi jatah sekolah. <button type=button class=o onclick="rpMyKeys()">' + ic('key', 14) + ' Simpan kunci saya</button></div>');
   h += '<div class=rpog><b>Disediakan sekolah</b><small>Jatah dipakai bersama' + (d.cap ? '. Jatah Anda hari ini ' + rpUN(d.used) + ' / ' + rpUN(d.cap) + ' permintaan' : '') + '.</small></div>' + (sk.length ? sk.map(function (o) { return rpOptRow(o, d, dr); }).join('') : '<div class=rpoempty>Sekolah belum mengisi API key penyedia mana pun.</div>');
   if (no.length) h += '<button type=button class=rpono onclick="RPO.showNo=!RPO.showNo;rpOptPanel()">' + (RPO.showNo ? 'Sembunyikan' : 'Tampilkan') + ' ' + no.length + ' penyedia belum terdaftar</button>' + (RPO.showNo ? '<div class=rpochips>' + no.map(function (o) { return '<span>' + esc(o.n.replace(/ \(.*\)$/, '')) + ' ' + rpFbBadge(o.f) + '</span>'; }).join('') + '</div>' : '');
-  if (man && dr.id) { var so = rpOptFind(dr.id), pv = so ? so.p : '', MS = RPO.mods[dr.id], sg = ((RPPV[pv] || {}).mod || []).slice(); if (MS && MS.d) MS.d.list.forEach(function (x) { if (sg.indexOf(x.id) < 0) sg.push(x.id); });
-    h += '<div class=rpomod><b>Model untuk ' + esc(so ? so.n.replace(/ \(.*\)$/, '') : '') + '</b><input id=rpo_m value="' + esc(dr.m) + '" list=rpo_ml placeholder="' + esc(so && so.m ? 'Kosongkan = model bawaan (' + so.m + ')' : 'Nama model') + '" oninput="RPO.dr.m=this.value.trim();rpOptDirty()" spellcheck=false autocomplete=off><datalist id=rpo_ml>' + sg.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
-      + '<div class=rpomb><button type=button class=o onclick="rpOptModels()"' + (MS && MS.busy ? ' disabled' : '') + '>' + ic('sync', 14) + ' ' + (MS && MS.busy ? 'Memeriksa...' : 'Cek model tersedia') + '</button>' + (MS && MS.err ? '<small class=rpmt0 style="color:#9b1c1c">' + esc(MS.err) + '</small>' : MS && MS.d ? '<small>' + MS.d.total + ' model tersedia dari penyedia</small>' : '') + '</div>'
-      + (MS && MS.d ? '<div class=rpchips2>' + MS.d.list.slice(0, 30).map(function (x) { return '<button type=button class="rpchip' + (x.id == dr.m ? ' on' : '') + '" onclick="rpOptModel(this)" data-m="' + esc(x.id) + '">' + esc(x.id) + '</button>'; }).join('') + '</div>' : '') + '</div>'
+  if (man && dr.id) { var so = rpOptFind(dr.id), MS = RPO.mods[dr.id]; h += rpOptModBox(so, dr, MS)
       + '<div class=rpsyt style="margin-top:10px"><button type=button role=switch aria-checked="' + (dr.fb === 0 ? 'false' : 'true') + '" class="rpsw' + (dr.fb === 0 ? '' : ' on') + '" onclick="RPO.dr.fb=RPO.dr.fb===0?1:0;rpOptDirty();rpOptPanel()"><i></i></button><div><b>Pindah otomatis bila kena limit</b><small>Bila AI pilihan Anda kena limit saat dipakai, sistem memakai AI lain yang masih siap.</small></div></div>'; }
   h += '<div class=rpof><button type=button class=o onclick="rpMyKeys()">' + ic('key', 15) + ' Kunci saya</button><span class=rpmut id=rpo_st>' + (rpOptIsDirty() ? 'Ada perubahan yang belum disimpan' : '') + '</span><button type=button id=rpo_save onclick="rpOptSave()"' + (rpOptIsDirty() && !RPO.sv ? '' : ' disabled') + '>' + ic('save', 15) + ' ' + (RPO.sv ? 'Menyimpan...' : 'Simpan Pilihan') + '</button></div>'
     + '<p class=rpoft>Sisa limit adalah <b>perkiraan</b> dari pemakaian lewat aplikasi ini; penyedia AI tidak membuka angka kuota resmi. Hasil AI harus selalu diperiksa guru.</p></div>';
@@ -12382,6 +12380,188 @@ function rpKeyTest(id) { RPK.busy = id; rpKeyPanel(); api('rpAiMyTest', U.nik, P
 "@media(max-width:620px){.rpov{padding:0;align-items:flex-end}.rpov .rpsheet{width:100%;max-height:92vh;border-radius:20px 20px 0 0}.rpor,.rpor:not(:has(.rpord)){grid-template-columns:auto minmax(0,1fr) auto}.rpor:not(:has(.rpord)){grid-template-columns:minmax(0,1fr) auto}.rpom{grid-column:1/-1;grid-row:2}.rpst{grid-row:1;grid-column:3;justify-self:end}.rpor:not(:has(.rpord)) .rpst{grid-column:2}.rpsytm,.rpsyk{grid-template-columns:repeat(2,minmax(0,1fr))}.rpsycp{grid-template-columns:repeat(2,minmax(0,1fr))}.rpgsum .rpgl{margin-left:0}.rposeg{grid-template-columns:1fr}}",
 "body.rpovb{overflow:hidden}"
 ].join('\n'); document.head.appendChild(s); })();
+
+
+/* =========================== PATCH 19: daftar model bertanda gratis / berbayar + rekomendasi + uji model =========================== */
+function rpMdTag(x) { var f = x.f; if (!f) return ''; return '<i class="rpmtg ' + f + '" title="' + esc(x.ex ? 'Tarif pasti dari penyedia' : 'Perkiraan dari daftar harga resmi, bisa berubah') + '">' + (f == 'gratis' ? 'GRATIS' : f == 'kredit' ? 'KREDIT' : 'BERBAYAR') + (x.ex ? '' : '~') + '</i>'; }
+function rpMdChips(d, now, q, fl, pick, unq) { var all = d.list || [], rec = d.rec || {}, L = all.filter(function (x) { return (!q || (x.id + ' ' + (x.n || '')).toLowerCase().indexOf(q) >= 0) && (fl == 'all' || (fl == 'gratis' ? (x.f == 'gratis' || x.f == 'kredit') : x.f == fl)); }),
+    G = [['gratis', 'Gratis', 'Tanpa biaya, dengan batas pemakaian'], ['kredit', 'Kredit gratis', 'Memakai kredit uji coba penyedia'], ['', 'Jenis tarif tidak diketahui', 'Periksa di situs penyedia'], ['berbayar', 'Berbayar', 'Ditagihkan ke akun penyedia']], h = '';
+  G.forEach(function (g) { var it = L.filter(function (x) { return (x.f || '') == g[0]; }); if (!it.length) return;
+    h += '<div class="rpmgh ' + (g[0] || 'lain') + '"><b>' + g[1] + '</b><span>' + it.length + '</span><small>' + g[2] + '</small></div><div class=rpchips>' + it.map(function (x) { var isr = rec[x.f || ''] === x.id; return '<button type=button class="rpchip rpmch ' + (x.f || 'lain') + (x.id === now ? ' on' : '') + '" onclick="' + pick + '(this)" data-m="' + esc(x.id) + '" title="' + esc((x.n || x.id) + (isr ? ' • rekomendasi' : '')) + '">' + (isr ? '<em>★</em>' : '') + '<span>' + esc(x.id) + '</span>' + rpMdTag(x) + '</button>'; }).join('') + '</div>'; });
+  return h || '<span class=rpmut>Tidak ada model yang cocok.</span>'; }
+function rpMdHead(d, fl, flFn) { var rec = d.rec || {}, nf = (d.nf == null ? 0 : d.nf), np = (d.np == null ? 0 : d.np), tb = function (k, l, n) { return '<button type=button class="rpmtab' + (fl == k ? ' on' : '') + '" onclick="' + flFn + '(\'' + k + '\')">' + l + (n == null ? '' : ' <b>' + n + '</b>') + '</button>'; };
+  var rc = []; if (rec.gratis) rc.push('Gratis: <a href="javascript:void(0)" onclick="' + flFn.replace(/Fl$/, 'Use') + '(\'' + esc(rec.gratis) + '\')">' + esc(rec.gratis) + '</a>'); if (rec.kredit && !rec.gratis) rc.push('Kredit gratis: <a href="javascript:void(0)" onclick="' + flFn.replace(/Fl$/, 'Use') + '(\'' + esc(rec.kredit) + '\')">' + esc(rec.kredit) + '</a>'); if (rec.berbayar) rc.push('Berbayar: <a href="javascript:void(0)" onclick="' + flFn.replace(/Fl$/, 'Use') + '(\'' + esc(rec.berbayar) + '\')">' + esc(rec.berbayar) + '</a>');
+  return '<div class=rpmtabs>' + tb('all', 'Semua', d.total) + tb('gratis', 'Gratis', nf) + tb('berbayar', 'Berbayar', np) + '</div>' + (rc.length ? '<div class=rpmrec><b>★ Rekomendasi</b> ' + rc.join(' &nbsp;•&nbsp; ') + '</div>' : ''); }
+function rpMdNote() { return '<small class=rpmut style="display:block;margin-top:8px">Tanda <b>~</b> berarti perkiraan dari daftar harga resmi penyedia dan bisa berubah. Tanpa <b>~</b> berarti tarif pasti dari penyedia. Tekan <b>Uji model</b> untuk memastikan model benar-benar dapat dipakai dengan key ini.</small>'; }
+function rpMdTestHtml(T, now, fn) { var b = '<button type=button class=o onclick="' + fn + '()"' + (T && T.busy ? ' disabled' : '') + (now ? '' : ' disabled') + '>' + ic('play', 14) + ' ' + (T && T.busy ? 'Menguji...' : 'Uji model' + (now ? ' ' + esc(now) : '')) + '</button>';
+  return '<div class=rpmtest>' + b + (T && !T.busy && T.msg ? '<span class="rpmtr ' + (T.ok ? 'ok' : 'no') + '">' + ic(T.ok ? 'check' : 'alert', 13) + ' ' + esc(T.msg) + '</span>' : '') + '</div>'; }
+/* --- pengaturan AI sekolah (admin) --- */
+function rpCmList(id) { var M = RPMOD[id]; if (!M) return ''; if (M.busy) return '<div class=rpmbx><span class=rpmut>' + ic('sync', 15) + ' Menghubungi penyedia...</span></div>';
+  if (M.err) return '<div class="rptest no" style="margin-top:10px">' + ic('alert', 18) + '<div><b>Daftar model gagal diambil</b><br>' + esc(M.err) + '</div></div>';
+  var d = M.d, now = rpCmNow(), q = String(M.q || '').toLowerCase(), all = d.list || [], ada = all.some(function (x) { return x.id === now; }), tm = new Date(M.t), fl = M.fl || 'all', cur = all.filter(function (x) { return x.id === now; })[0];
+  return '<div class=rpmbx><div class=rpmh><b>' + esc(d.nama) + ': ' + d.total + ' model tersedia</b><small>Diperiksa ' + ('0' + tm.getHours()).slice(-2) + ':' + ('0' + tm.getMinutes()).slice(-2) + ' • klik model untuk memilih' + (d.total > all.length ? ' • ditampilkan ' + all.length + ' teratas, gunakan pencarian' : '') + '</small></div>'
+    + rpMdHead(d, fl, 'rpCmFl')
+    + (now && !ada ? '<div class=rpwarn style="margin:8px 0">' + ic('alert', 16) + '<div><p>Model <b>' + esc(now) + '</b> tidak ada dalam daftar penyedia, kemungkinan sudah tidak tersedia untuk key ini. Pilih salah satu model di bawah, lalu tekan <b>Simpan</b>.</p></div></div>' : (now ? '<div class=rpmok>' + ic('check', 14) + ' Model <b>' + esc(now) + '</b> tersedia' + (cur && cur.f ? ' ' + rpMdTag(cur) : '') + '.</div>' : ''))
+    + (all.length > 12 ? '<input id=rpmq class=rpmq placeholder="Cari nama model..." value="' + esc(M.q || '') + '" oninput="rpCmFilter(this.value)" spellcheck=false>' : '')
+    + rpMdChips(d, now, q, fl, 'rpCmPick') + rpMdTestHtml(M.tr, now, 'rpCmTest') + rpMdNote() + '</div>'; }
+function rpCmFl(f) { var M = RPMOD[RP.ai.provider]; if (!M) return; M.fl = f; rpCmDraw(); }
+function rpCmUse(m) { var i = document.getElementById('rpa_model'); if (!i) return; i.value = m; rpAiCollect(); rpDirty('ai'); var M = RPMOD[RP.ai.provider]; if (M) M.tr = null; rpCmDraw(); }
+function rpCmPick(el) { rpCmUse(el.getAttribute('data-m')); }
+function rpCmTest() { var id = RP.ai.provider, M = RPMOD[id], m = rpCmNow(); if (!M || !m) return; M.tr = { busy: 1 }; rpCmDraw();
+  api('rpAiModelTest', U.nik, PW, id, m, '').then(function (r) { M.tr = { ok: 1, msg: 'Berhasil • membalas dalam ' + r.ms + ' ms' }; rpCmDraw(); }).catch(function (e) { M.tr = { ok: 0, msg: rpErr(e) }; rpCmDraw(); }); }
+/* --- pemilih AI per pengguna --- */
+function rpOptModel(el) { rpOptUse(el.getAttribute('data-m')); }
+function rpOptUse(m) { if (!RPO.dr) return; RPO.dr.m = m; var MS = RPO.mods[RPO.dr.id]; if (MS) MS.tr = null; rpOptDirty(); rpOptPanel(); }
+function rpOptFl(f) { var MS = RPO.mods[RPO.dr && RPO.dr.id]; if (MS) { MS.fl = f; rpOptPanel(); } }
+function rpOptMTest() { var dr = RPO.dr, o = rpOptFind(dr.id), MS = RPO.mods[dr.id] || (RPO.mods[dr.id] = {}), m = dr.m || (o && o.m); if (!o || !m) return; MS.tr = { busy: 1 }; rpOptPanel();
+  api('rpAiModelTest', U.nik, PW, o.p, m, o.src == 'own' ? 'own' : '').then(function (r) { MS.tr = { ok: 1, msg: 'Berhasil • ' + r.ms + ' ms' }; rpOptPanel(); }).catch(function (e) { MS.tr = { ok: 0, msg: rpErr(e) }; rpOptPanel(); }); }
+function rpOptModBox(so, dr, MS) { var sg = ((RPPV[so ? so.p : ''] || {}).mod || []), m = dr.m || (so && so.m) || '';
+  return '<div class=rpomod><b>Model untuk ' + esc(so ? so.n.replace(/ \(.*\)$/, '') : '') + '</b><input id=rpo_m value="' + esc(dr.m) + '" list=rpo_ml placeholder="' + esc(so && so.m ? 'Kosongkan = model bawaan (' + so.m + ')' : 'Nama model') + '" oninput="RPO.dr.m=this.value.trim();rpOptDirty()" spellcheck=false autocomplete=off><datalist id=rpo_ml>' + sg.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
+    + '<div class=rpomb><button type=button class=o onclick="rpOptModels()"' + (MS && MS.busy ? ' disabled' : '') + '>' + ic('sync', 14) + ' ' + (MS && MS.busy ? 'Memeriksa...' : 'Cek model tersedia') + '</button>' + (MS && MS.err ? '<small class=rpmt0 style="color:#9b1c1c">' + esc(MS.err) + '</small>' : MS && MS.d ? '<small>' + MS.d.total + ' model • ' + (MS.d.nf || 0) + ' gratis • ' + (MS.d.np || 0) + ' berbayar</small>' : '') + '</div>'
+    + (MS && MS.d ? rpMdHead(MS.d, MS.fl || 'all', 'rpOptFl') + '<div class=rpmscroll>' + rpMdChips(MS.d, dr.m, '', MS.fl || 'all', 'rpOptModel') + '</div>' : '') + (m ? rpMdTestHtml(MS && MS.tr, m, 'rpOptMTest') : '') + (MS && MS.d ? rpMdNote() : '') + '</div>'; }
+(function () { var s = document.createElement('style'); s.id = 'rpcss19'; s.textContent = [
+".rpmtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}.rpmtab{border:1.5px solid var(--rs,#e6dcdf)!important;background:#fff!important;color:#2a2326!important;border-radius:99px!important;padding:5px 13px!important;font-size:12.5px!important;font-weight:700!important;box-shadow:none!important;min-height:0!important;margin:0!important}.rpmtab b{font-weight:800;opacity:.7;margin-left:3px}.rpmtab.on{background:var(--m)!important;color:#fff!important;border-color:var(--m)!important}",
+".rpmrec{font-size:12.5px;background:#fff8e6;border:1px solid #f1d58a;color:#6b4a00;border-radius:12px;padding:8px 12px;margin:6px 0;line-height:1.55;word-break:break-all}.rpmrec a{color:var(--m);font-weight:700;text-decoration:underline}",
+".rpmgh{display:flex;align-items:center;gap:8px;margin:12px 0 4px;padding-bottom:5px;border-bottom:2px solid #e8e2e4;flex-wrap:wrap}.rpmgh b{font-size:12.5px;letter-spacing:.3px}.rpmgh span{font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 8px;background:#eee;color:#555}.rpmgh small{font-size:11px;color:#8a7e82}.rpmgh.gratis{border-color:#7fc8a0}.rpmgh.gratis b{color:#14683a}.rpmgh.kredit{border-color:#97b8ea}.rpmgh.kredit b{color:#1d4f9c}.rpmgh.berbayar{border-color:#e6c36b}.rpmgh.berbayar b{color:#8a5a00}",
+".rpmch{display:inline-flex!important;align-items:center;gap:6px;max-width:100%}.rpmch>span{overflow:hidden;text-overflow:ellipsis}.rpmch em{font-style:normal;color:#d99a00;font-size:13px}.rpmch.on em{color:#ffe08a}.rpmch.gratis{border-left:4px solid #7fc8a0!important}.rpmch.kredit{border-left:4px solid #97b8ea!important}.rpmch.berbayar{border-left:4px solid #e6c36b!important}",
+".rpmtg{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.4px;border-radius:99px;padding:1px 6px;flex:none;line-height:1.4}.rpmtg.gratis{background:#e3f4ea;color:#14683a}.rpmtg.kredit{background:#e4eefc;color:#1d4f9c}.rpmtg.berbayar{background:#fdf0d5;color:#8a5a00}.rpmch.on .rpmtg{background:rgba(255,255,255,.9)}",
+".rpmtest{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.rpmtest>button{max-width:100%;overflow:hidden;text-overflow:ellipsis}.rpmtr{font-size:12.5px;display:inline-flex;gap:5px;align-items:center;font-weight:700;word-break:break-word}.rpmtr.ok{color:#14683a}.rpmtr.no{color:#9b1c1c}",
+".rpmscroll{max-height:230px;overflow:auto;padding-right:2px}.rpmscroll .rpchips{max-height:none;overflow:visible}"
+].join('\n'); document.head.appendChild(s); })();
+
+/* =========================== PATCH 20: nama siswa otomatis dari rombel pada Format Penilaian =========================== */
+var RS = { key: '', data: null, ld: '', err: '', pick: {} };
+function rpsKey(M) { return M ? M.j + '|' + M.k : ''; }
+function rpsLoad(force) { var M = RM.cur; if (!M) return; var key = rpsKey(M); if (!force && (RS.key == key || RS.ld == key)) return; RS.ld = key; RS.err = '';
+  api('getRpSiswa', U.nik, PW, M.j, M.k).then(function (r) { if (RS.ld != key) return; RS.ld = ''; RS.key = key; RS.data = r; RS.err = ''; if (RN.cur && RM.cur && rpsKey(RM.cur) == key) rpDraw(); })
+    .catch(function (e) { if (RS.ld != key) return; RS.ld = ''; RS.key = key; RS.data = { rombel: [], total: 0 }; RS.err = rpErr(e); if (RN.cur && RM.cur && rpsKey(RM.cur) == key) rpDraw(); }); }
+function rpsGroups() { return (RS.data && RS.data.rombel) || []; }
+function rpsSel() { var M = RM.cur, g = rpsGroups(); if (!M || !g.length) return ''; var p = RS.pick[rpsKey(M)]; if (p === '*' && g.length > 1) return '*'; if (p != null && p !== '*') for (var i = 0; i < g.length; i++) if (g[i].n == p) return p; var f = g.filter(function (x) { return x.s.length; })[0] || g[0]; return f.n; }
+function rpsNames() { var g = rpsGroups(), s = rpsSel(); if (!g.length) return []; if (s === '*') { var a = []; g.forEach(function (x) { a = a.concat(x.s); }); return a; } for (var i = 0; i < g.length; i++) if (g[i].n == s) return g[i].s.slice(); return []; }
+function rpsLabel(n) { return n === '' ? 'Tanpa rombel' : n; }
+function rpsInfo() { var s = rpsSel(); return (s && s !== '*' && rpsNames().length) ? [['Rombel', s]] : []; }
+function rpsPick(v) { var M = RM.cur; if (!M) return; rpnRead(); RS.pick[rpsKey(M)] = v; rpDraw(); }
+function rpsBar() { var M = RM.cur; if (!M) return ''; setTimeout(rpsLoad, 0); var g = rpsGroups(), h = '<div class=rpsrb><label for=rps_sel>Nama peserta didik</label>';
+  if (RS.ld == rpsKey(M) && !RS.data) return h + '<span class=rpsin>' + ic('sync', 14) + ' Memuat daftar siswa kelas ' + esc(M.k) + '...</span></div>';
+  if (RS.key != rpsKey(M) || !RS.data) return h + '<span class=rpsin>' + ic('sync', 14) + ' Memuat daftar siswa...</span></div>';
+  var s = rpsSel(), n = rpsNames().length;
+  if (RS.err) return h + '<span class="rpsin bad">' + esc(RS.err) + '</span> <button type=button class=o onclick="rpsLoad(true)">Coba lagi</button></div>';
+  if (!g.length || !RS.data.total) return h + '<span class=rpsin>Belum ada siswa aktif di kelas ' + esc(M.k) + ' ' + esc(M.j) + ' pada Database Siswa, jadi kolom nama dikosongkan (20 baris).</span> <button type=button class=o onclick="rpsLoad(true)">Muat ulang</button></div>';
+  var opt = g.map(function (x) { return '<option value="' + esc(x.n) + '"' + (s === x.n ? ' selected' : '') + '>' + esc(rpsLabel(x.n)) + ' (' + x.s.length + ' siswa)</option>'; }).join('') + (g.length > 1 ? '<option value="*"' + (s === '*' ? ' selected' : '') + '>Semua rombel kelas ini (' + RS.data.total + ' siswa)</option>' : '');
+  return h + '<select id=rps_sel onchange="rpsPick(this.value)">' + opt + '</select><span class=rpsin>' + (n ? 'Terisi otomatis ' + n + ' nama pada lembar penilaian & rekap.' : 'Rombel ini belum memiliki siswa; 20 baris dikosongkan.') + '</span> <button type=button class=o onclick="rpsLoad(true)" title="Ambil data siswa terbaru">' + ic('sync', 14) + ' Muat ulang</button></div>'; }
+(function () { var s = document.createElement('style'); s.id = 'rpcss20'; s.textContent = [".rpsrb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px;padding:10px 12px;border:1px solid var(--rl,#eadfe2);border-radius:12px;background:color-mix(in srgb,var(--m) 3%,#fff)}.rpsrb label{font-weight:700;font-size:13px;margin:0}.rpsrb select{min-width:200px;max-width:100%;width:auto}.rpsin{font-size:12.5px;color:#6a5a5d;display:inline-flex;align-items:center;gap:6px;flex:1;min-width:180px}.rpsin.bad{color:#b42318}"].join('\n'); document.head.appendChild(s); })();
+
+/* =========================== PATCH 21: tata letak dokumen "Elegan" (Modul Ajar, LKPD, Asesmen, Format Penilaian) =========================== */
+RPSTY_DEF.tata = 'klasik';
+var RPEL = { on: 0 };
+var RPTATA = [['klasik', 'Klasik', 'Judul bagian berbingkai dan tabel penuh, seperti biasa'], ['elegan', 'Elegan', 'Sampul berwarna, kartu identitas, bagian bernomor, dan tabel bersih']];
+function rpTataGet() { try { var v = localStorage.getItem('rp_tata'); if (v == 'klasik' || v == 'elegan') return v; } catch (e) { } return null; }
+function rpTataSet(v) { try { if (v) localStorage.setItem('rp_tata', v); else localStorage.removeItem('rp_tata'); } catch (e) { } rpDraw(); }
+var _rpXdOn21 = rpXdOn;
+rpXdOn = function () { var s = _rpXdOn21(); if (!s) return s; if (!XDS.force) { var o = rpTataGet(); if (o) s = Object.assign({}, s, { tata: o }); } return s; };
+function rpMix(a, b, t) { var p = function (h) { h = String(h || '#000000').replace('#', ''); return h.length == 6 ? [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }) : [0, 0, 0]; }, x = p(a), y = p(b); return '#' + [0, 1, 2].map(function (i) { return ('0' + Math.round(x[i] * (1 - t) + y[i] * t).toString(16)).slice(-2); }).join(''); }
+function rpElInfo(b) { return !!(b && b.cols && b.cols.length == 2 && b.cols[0].k && b.html == null && b.rows.length && b.rows.every(function (r) { return r.length == 2; })); }
+function rpElTxt(x) { return (x && typeof x == 'object' && !Array.isArray(x) && 'v' in x) ? x.v : x; }
+function rpElCover(b, info, W, s, T, SF, BF) {
+  var m = T.m, m2 = T.m2 || m, ac = T.a || m2, parts = String(b.sub || '').split(' • '), ta = '', nm = esc(sc.nama || ''), src = esc(sc.logo || LOGO || ''), lg = !W && s.logo !== false && src;
+  info.forEach(function (r) { if (/^Tahun Ajaran/i.test(r[0])) ta = String(rpElTxt(r[1])); });
+  var title = parts.length > 2 ? parts.slice(2).join(' • ') : (b.sub || b.banner || ''), subl = parts.length > 2 ? parts[0] + ' · ' + parts[1] : '', pill = s.judulDok === false ? '' : String(b.banner || '').toUpperCase();
+  var ico = lg ? '<img src="' + src + '" height=40 style="display:block;background:#fff;border-radius:12px;padding:4px">' : (!W ? '<div style="width:40px;height:40px;border-radius:12px;background:#fff;text-align:center;line-height:40px;font-family:' + SF + ';font-weight:700;font-size:20px;color:' + m + '">' + esc(String(sc.nama || 'S').replace(/^(SD|SMP|SMA|SMK|MI|MTs|MA)[A-Z]?\s*/i, '').charAt(0).toUpperCase() || 'S') + '</div>' : '');
+  var top = '<table cellspacing=0 cellpadding=0 style="border-collapse:collapse"><tr>' + (ico ? '<td valign=middle style="padding-right:12px">' + ico + '</td>' : '') + '<td valign=middle><div style="font-weight:800;font-size:14px;letter-spacing:.3px;text-transform:uppercase;color:#fff">' + nm + '</div>' + (ta ? '<div style="font-size:12px;color:' + rpTint(m, .1) + '">Tahun Ajaran ' + esc(ta.replace(/^Tahun Ajaran\s*/i, '')) + '</div>' : '') + (s.alamat ? '<div style="font-size:11px;color:' + rpTint(m, .12) + '">' + esc(s.alamat) + '</div>' : '') + '</td></tr></table>';
+  var body = top + (pill ? '<div style="margin-top:16px"><span style="display:inline-block;padding:5px 12px;border-radius:99px;background:' + rpTint(m, .82) + ';font-size:11.5px;font-weight:800;letter-spacing:1.4px;color:#fff">' + esc(pill) + '</span></div>' : '')
+    + '<div style="margin-top:10px;max-width:' + (W ? '100' : '78') + '%;font-family:' + SF + ';font-weight:700;font-size:28px;line-height:1.14;color:#fff">' + esc(title) + '</div>' + (subl ? '<div style="margin-top:10px;font-size:13.5px;font-weight:600;color:#fff">' + esc(subl) + '</div>' : '');
+  if (W) return '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse"><tr><td bgcolor="' + m + '" style="background:' + m + ';padding:20px 28px 22px;color:#fff">' + body + '</td></tr></table>';
+  return '<div style="position:relative;overflow:hidden;border-radius:18px;background:' + m + ';padding:22px 30px 24px;color:#fff"><div style="position:absolute;right:-60px;top:-100px;width:300px;height:300px;border-radius:50%;background:' + rpMix(m, m2, .6) + '"></div><div style="position:absolute;right:64px;bottom:-120px;width:210px;height:210px;border-radius:50%;background:' + ac + '"></div><div style="position:relative">' + body + '</div></div>'; }
+function rpElLbl(t, T, ln, W) { var m = T.m; return W ? '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;margin:16px 0 8px"><tr><td style="padding:0 12px 4px 0;border-bottom:1px solid ' + ln + ';font-size:11.5px;font-weight:800;letter-spacing:1.6px;color:' + m + ';white-space:nowrap">' + t + '</td><td width=100% style="border-bottom:1px solid ' + ln + '">&nbsp;</td></tr></table>'
+  : '<div style="display:flex;align-items:center;gap:12px;margin:16px 0 8px"><span style="font-size:11.5px;font-weight:800;letter-spacing:1.6px;color:' + m + '">' + t + '</span><span style="flex:1;height:1px;background:' + ln + '"></span></div>'; }
+function rpElIdent(b, T, ln, W) {
+  var rows = b.rows, cell = function (r, span) { return '<td valign=top' + (span ? ' colspan=2' : ' width=50%') + ' style="padding:7px 16px 7px 0"><div style="font-size:10.5px;font-weight:700;letter-spacing:.8px;color:#6b6264">' + esc(String(rpElTxt(r[0])).toUpperCase()) + '</div><div style="font-size:13px;font-weight:700;margin-top:1px;color:#1f2326;white-space:pre-line;word-wrap:break-word">' + xdV(rpElTxt(r[1]) === '' ? '-' : rpElTxt(r[1])) + '</div></td>'; }, h = '', pend = null;
+  rows.forEach(function (r) { var v = String(rpElTxt(r[1]) || ''), lon = v.length > 64 || /<br|\n/.test(v) || /^Tujuan/i.test(String(r[0]));
+    if (lon) { if (pend) { h += '<tr>' + cell(pend, 1) + '</tr>'; pend = null; } h += '<tr>' + cell(r, 1) + '</tr>'; return; }
+    if (pend) { h += '<tr>' + cell(pend) + cell(r) + '</tr>'; pend = null; } else pend = r; });
+  if (pend) h += '<tr>' + cell(pend, 1) + '</tr>';
+  return rpElLbl('IDENTITAS', T, ln, W) + '<div style="background:#fff;border:1px solid ' + ln + ';border-radius:14px;padding:8px 20px"><table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;table-layout:fixed">' + h + '</table></div>'; }
+function rpElStats(P, T, W) { if (!P.stats || !P.stats.length) return ''; var n = P.stats.length;
+  return '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:separate;border-spacing:0;margin-top:10px;table-layout:fixed"><tr>' + P.stats.map(function (x, i) { return '<td width=' + Math.floor(100 / n) + '% valign=top style="padding:0 ' + (i < n - 1 ? 8 : 0) + 'px 0 0"><div style="background:' + T.mt + ';border-radius:12px;padding:9px 13px"><div style="font-family:Georgia,serif;font-weight:700;font-size:19px;line-height:1.15;color:' + T.m + '">' + esc(x[0]) + '</div><div style="font-size:11px;font-weight:600;color:#6b6264;margin-top:1px">' + esc(x[1]) + '</div></div></td>'; }).join('') + '</tr></table>'; }
+function rpElTbl(cols, rows, T, sm, s) {
+  var m = T.m, hc = T.hc || m, ln = rpTint(m, .24), fs = (sm ? 10 : 12) + Math.max(-2, Math.min(3, (Number(s.ukuran) || 11) - 11)), SF = (s.font && s.font != 'auto' ? s.font : 'Georgia') + ',Georgia,serif', zb = s.zebra !== false;
+  if (cols.length == 1) {
+    var tr = rows.map(function (r) { var x0 = r[0], o = (x0 && typeof x0 == 'object' && !Array.isArray(x0) && 'v' in x0) ? x0 : null, x = o ? o.v : x0;
+      if (o && o.b && o.bg && String(o.bg).toLowerCase() != '#ffffff') return '<tr class=xdr style="page-break-inside:avoid"><td style="padding:12px 0 6px"><span style="font-size:11.5px;font-weight:800;letter-spacing:1.6px;color:' + hc + ';border-bottom:2px solid ' + (T.a || hc) + ';padding-bottom:3px">' + esc(String(x).toUpperCase()) + '</span></td></tr>';
+      var raw = String(x == null ? '' : x).replace(/^<!--rt-->/, ''), mm = raw.match(/^<font color="[^"]*"><b>([\s\S]*?)<\/b><\/font><br>([\s\S]*)$/), ttl = '', body = raw, bd = '';
+      if (mm) { ttl = mm[1]; body = mm[2]; var lt = ttl.match(/^([A-Za-z0-9]{1,3})\.\s+([\s\S]*)$/); if (lt) { bd = '<span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:8px;background:' + hc + ';color:#fff;text-align:center;font-weight:800;font-size:13px;margin-right:10px">' + lt[1] + '</span>'; ttl = lt[2]; } }
+      var inner = (mm ? '<div style="font-family:' + SF + ';font-weight:700;font-size:' + (fs + 3) + 'px;color:#1f2326;margin-bottom:6px">' + bd + ttl + '</div>' : '') + '<div style="font-size:' + fs + 'px;line-height:1.5;color:#222;word-wrap:break-word' + (rtIs(x) ? '' : ';white-space:pre-line') + '">' + (mm ? xdV(RTM + body) : (x === '' ? '&nbsp;' : xdV(x))) + '</div>';
+      return '<tr class=xdr style="page-break-inside:avoid"><td style="padding:0 0 10px"><div style="background:#fff;border:1px solid ' + ln + ';border-left:4px solid ' + (T.a || hc) + ';border-radius:14px;padding:11px 16px 12px">' + inner + '</div></td></tr>'; }).join('');
+    return '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;table-layout:fixed;margin-top:10px"><thead><tr><td style="height:0;padding:0;font-size:0;line-height:0"></td></tr></thead><tbody>' + tr + '</tbody></table>'; }
+  var th = cols.map(function (c) { if (c.sp === 0) return ''; return '<td' + (c.sp > 1 ? ' colspan=' + c.sp : '') + ' width=' + c.w + '% align=' + (c.a || 'left') + ' style="background:' + rpTint(hc, .13) + ';color:' + hc + ';border-bottom:2px solid ' + hc + ';border-right:1px solid ' + ln + ';padding:' + (sm ? '5px 3px' : '8px 8px') + ';font-size:' + (fs - 0.5) + 'px;font-weight:800;letter-spacing:.2px">' + c.h + '</td>'; }).join('');
+  var tb = rows.map(function (r, i) { return '<tr class=xdr style="page-break-inside:avoid">' + r.map(function (x0, j) { var o = (x0 && typeof x0 == 'object' && !Array.isArray(x0) && 'v' in x0) ? x0 : null, x = o ? o.v : x0, k = cols[j] && cols[j].k;
+    return '<td align=' + ((cols[j] || {}).a || 'left') + ' style="border-bottom:1px solid ' + ln + ';border-right:1px solid ' + ln + ';background:' + (o && o.bg ? o.bg : (k ? rpTint(m, .07) : (zb && i % 2 ? rpTint(m, .035) : '#fff'))) + ';padding:' + (sm ? '5px 3px' : '7px 9px') + ';font-size:' + fs + 'px;color:' + (o && o.fg ? o.fg : (k ? hc : '#222')) + ';' + ((k || (o && o.b)) ? 'font-weight:700;' : '') + 'white-space:pre-line;word-wrap:break-word;vertical-align:top">' + (x === '' ? '&nbsp;' : xdV(x)) + '</td>'; }).join('') + '</tr>'; }).join('');
+  return '<div style="border:1px solid ' + ln + ';border-radius:12px;overflow:hidden;margin-top:10px"><table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;table-layout:fixed"><colgroup>' + cols.map(function (c) { return '<col width="' + c.w + '%">'; }).join('') + '</colgroup><thead><tr style="page-break-inside:avoid">' + th + '</tr></thead><tbody>' + tb + '</tbody></table></div>'; }
+var _xdTbl21 = xdTbl;
+xdTbl = function (cols, rows, T, sm) { if (RPEL.on) { var s = rpXdOn() || RPSTY_DEF; return rpElTbl(cols, rows, T, sm, s); } return _xdTbl21(cols, rows, T, sm); };
+function rpElDoc(P, W, s) {
+  var T = TC(), m = T.m, m2 = T.m2 || m, ac = T.a || m2, ln = rpTint(m, .24), SF = (s.font && s.font != 'auto' ? s.font : 'Fraunces') + ',Georgia,Times New Roman,serif', BF = (s.font && s.font != 'auto' ? s.font + ',' : '') + 'Inter,Segoe UI,Arial,sans-serif',
+    pa = W == 1 ? '#ffffff' : ((s.warnaLatar && !/^#f{6}$/i.test(s.warnaLatar)) ? s.warnaLatar : rpTint(m, .045)), por = P.orient == 'p', Wc = por ? 718 : 1047, Hc = (por ? 1047 : 718) - 10, out = [], n = 0; XDW = Wc;
+  var blocks = P.blocks.slice(), pre = '';
+  if (blocks.length && rpElInfo(blocks[0])) { var b0 = blocks.shift(); pre = rpElCover(b0, b0.rows, W, s, T, SF, BF) + rpElIdent(b0, T, ln, W) + rpElStats(P, T, W);
+    if (!blocks.length) blocks = [{ banner: '', pre: pre, nohead: 1, sign: b0.sign }]; else blocks[0] = Object.assign({}, blocks[0], { pre: pre }); }
+  var h1 = function (b) { if (b.nohead) return b.pre || ''; var a = b.ac || m, no = b.no ? '<span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:' + a + ';color:#fff;text-align:center;font-size:13px;margin-right:9px;font-family:' + BF + '">' + b.no + '</span>' : '', ttl = '<span style="font-family:' + SF + ';font-weight:700;font-size:17px;color:' + a + '">' + no + esc(b.banner) + '</span>';
+      var hd = W ? '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;margin-top:' + (b.pre ? 18 : 6) + 'px"><tr><td style="padding:0 12px 5px 0;border-bottom:1px solid ' + ln + '">' + ttl + '</td><td width=100% style="border-bottom:1px solid ' + ln + '">&nbsp;</td></tr></table>'
+        : '<div style="display:flex;align-items:center;gap:12px;margin-top:' + (b.pre ? 18 : 6) + 'px"><span style="min-width:0">' + ttl + '</span><span style="flex:1;height:1px;background:' + ln + '"></span></div>';
+      return (b.pre || '') + hd + (b.sub ? '<div style="font-size:11.5px;color:#6b6264;margin:4px 0 0">' + esc(b.sub) + '</div>' : ''); },
+    h2 = function (b) { return '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:separate"><tr><td style="background:' + T.mt + ';color:' + (b.ac || m) + ';border-radius:10px;padding:6px 14px;font-size:11.5px;font-weight:700">' + esc(sc.nama) + ' &nbsp;|&nbsp; ' + esc(P.title) + ' &nbsp;|&nbsp; ' + esc(b.banner) + ' (lanjutan)</td></tr></table>'; },
+    wrap = function (head, body, fx) { return '<div data-pj=1' + (fx ? ' data-fx=1' : '') + ' style="' + (fx ? 'width:' + Wc + 'px;height:' + Hc + 'px;overflow:hidden;' : '') + 'background:' + pa + ';' + (n++ ? 'page-break-before:always' : '') + '"><div data-pb=1 style="font-family:' + BF + ';color:#222;background:' + pa + '">' + head + body + '</div></div>'; };
+  RPEL.on = 1;
+  try {
+    blocks.forEach(function (b) { T.hc = b.ac || '';
+      if (b.nohead) { out.push(wrap(h1(b), b.sign ? xdSign(b.sign, T) : '', 0)); return; }
+      if (b.html != null) { out.push(wrap(h1(b), b.html + (b.cols ? xdTbl(b.cols, b.rows, T, b.sm) : ''), 0)); return; }
+      if (W == 1) { out.push(wrap(h1(b), xdTbl(b.cols, b.rows, T, b.sm) + (b.sign ? xdSign(b.sign, T) : ''), 0)); return; }
+      xdPack(b, T, Wc, Hc, h1(b), h2(b)).forEach(function (pg) { out.push(wrap(pg.first ? h1(b) : h2(b), (pg.signOnly ? '' : xdTbl(b.cols, pg.rows, T, b.sm)) + ((pg.last && b.sign) ? xdSign(b.sign, T) : ''), 1)); }); });
+  } finally { RPEL.on = 0; }
+  return out.join(''); }
+var _xdDoc21 = xdDoc;
+xdDoc = function (P, W) { var s = rpXdOn(); if (!s || W == 2 || !P || !P.el || s.tata != 'elegan') return _xdDoc21(P, W); return rpElDoc(P, W, s); };
+/* tandai dokumen yang mendukung tata letak Elegan + kartu ringkas pada Modul Ajar */
+['rpModSpec', 'rplLkSpec', 'rplSoalSpec', 'rpnSpec'].forEach(function (nm) { var f = window[nm]; window[nm] = function () { var P = f.apply(this, arguments); if (P) P.el = 1; return P; }; });
+var _rpModSpec21 = rpModSpec;
+rpModSpec = function (M) { var P = _rpModSpec21(M), d = M.d || {}; P.stats = [[(d.jp || '-') + ' JP', 'Alokasi waktu'], [((d.jp || 0) * (d.mnt || 0)) + ' menit', (d.jp || 0) + ' × ' + (d.mnt || 0) + ' menit'], [d.model || '-', 'Model pembelajaran'], [((d.dim || []).length || 0) + ' dimensi', 'Profil lulusan']]; return P; };
+var _rpStySample21 = rpStySample;
+rpStySample = function (t) { var P = _rpStySample21(t); P.el = 1; P.stats = [['2 JP', 'Alokasi waktu'], ['90 menit', '2 × 45 menit'], ['PBL', 'Model pembelajaran'], ['3 dimensi', 'Profil lulusan']];
+  var mk = function (h, t) { return [{ v: RTM + '<font color="#000"><b>' + h + '</b></font><br>' + t, bg: '#ffffff' }]; };
+  P.blocks.push({ banner: 'Isi Modul Ajar', sub: 'Pertemuan ke-1 • 90 menit', sm: 0, cols: [{ h: 'Komponen Modul', w: 100 }], rows: [[{ v: 'A. IDENTIFIKASI', bg: '#7A1022', fg: '#ffffff', b: 1 }], mk('A.  Identifikasi Peserta Didik', 'Peserta didik memiliki ragam gaya belajar dan kesiapan awal yang berbeda.'), mk('B.  Tujuan Pembelajaran', 'Peserta didik mampu menjelaskan teori sel dengan tepat.')], sign: P.blocks[0].sign }); return P; };
+/* pratinjau halaman (Elegan) */
+function rpPrevPages(P) { var h; try { h = xdDoc(P, 0); } catch (e) { return '<div class=box><p class=em>Pratinjau gagal dibuat: ' + esc(String(e && e.message || e)) + '</p></div>'; } var w = P.orient == 'p' ? 718 : 1047; setTimeout(rpPvFit, 0);
+  return '<div class="box rppv"><h3 class=rph3>' + ic('eye', 19) + ' Pratinjau Halaman <span class="rpabadge on">ELEGAN</span></h3><div class=rppvw data-w=' + w + '><div class=rppvi style="width:' + w + 'px">' + h + '</div></div></div>'; }
+function rpPvFit() { document.querySelectorAll('.rppvw').forEach(function (e) { var i = e.firstChild, w = parseInt(e.getAttribute('data-w'), 10) || 718; if (!i || !i.style) return; var k = Math.min(1, (e.clientWidth || w) / w); i.style.transform = 'scale(' + k + ')'; i.style.transformOrigin = 'top left'; e.style.height = Math.ceil(i.offsetHeight * k) + 'px'; }); }
+window.addEventListener('resize', rpPvFit);
+var _rplPrev21 = rplPrev;
+rplPrev = function (P) { var s = rpXdOn(); return (s && s.tata == 'elegan' && P && P.el) ? rpPrevPages(P) : _rplPrev21(P); };
+var _rpModPrev21 = rpModPrev;
+rpModPrev = function () { var s = rpXdOn(); return (s && s.tata == 'elegan') ? rpPrevPages(rpModSpec(RM.cur)) : _rpModPrev21(); };
+/* pemilih tampilan di dekat tombol ekspor */
+function rpTataBar() { var s = rpXdOn() || RPSTY_DEF, cur = s.tata == 'elegan' ? 'elegan' : 'klasik';
+  return '<div class=rptata><span>Tampilan</span>' + RPTATA.map(function (x) { return '<button type=button class="' + (cur == x[0] ? 'on' : '') + '" title="' + esc(x[2]) + '" onclick="rpTataSet(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>'; }
+var _rpExp21 = rpExp;
+rpExp = function (tpl) { return (/^(rpModOut|rplLkOut|rplSoalOut|rpnOut)\(/.test(tpl) ? rpTataBar() : '') + _rpExp21(tpl); };
+/* kotak pengaturan di Tab Sekolah */
+function rpStyTata(d) { var el = function (k) { var on = k == 'elegan', m = d.warna, a = d.aksen, c = d.warna2;
+    return on ? '<span class=rpthm><i style="display:block;height:26px;border-radius:7px;background:' + m + ';position:relative;overflow:hidden"><b style="position:absolute;right:-8px;top:-14px;width:40px;height:40px;border-radius:50%;background:' + c + ';opacity:.7"></b><b style="position:absolute;right:14px;bottom:-16px;width:26px;height:26px;border-radius:50%;background:' + a + '"></b></i><i style="display:block;height:12px;border-radius:5px;border:1px solid ' + rpTint(m, .3) + ';margin-top:5px;background:#fff"></i><i style="display:block;height:12px;border-radius:5px;border:1px solid ' + rpTint(m, .3) + ';margin-top:4px;background:#fff"></i></span>'
+      : '<span class=rpthm><i style="display:block;height:14px;background:' + d.warnaLabel + ';border-left:5px solid ' + a + '"></i><i style="display:block;height:9px;background:' + m + ';margin-top:6px"></i><i style="display:block;height:9px;background:#fff;border:1px solid ' + rpTint(m, .3) + ';margin-top:2px"></i><i style="display:block;height:9px;background:' + d.warnaLabel + ';border:1px solid ' + rpTint(m, .3) + ';margin-top:2px"></i></span>'; };
+  return '<div class=rpsys><b><i>★</i> Tata letak dokumen</b><div class=rpsyk>' + RPTATA.map(function (k) { return '<button type=button class="rpsyc rpsyk1' + ((d.tata || 'klasik') == k[0] ? ' on' : '') + '" onclick="rpStySet(\'tata\',\'' + k[0] + '\')">' + el(k[0]) + '<em>' + k[1] + '</em><small>' + k[2] + '</small></button>'; }).join('') + '</div><small class=rpmut>Berlaku untuk Modul Ajar, LKPD, Asesmen, dan Format Penilaian. Guru juga bisa memilih sendiri di dekat tombol ekspor. Pada tata letak Elegan, sampul menggantikan kop dan pilihan gaya judul bagian tidak dipakai.</small></div>'; }
+var _rpStyHtml21 = rpStyHtml;
+rpStyHtml = function () { var h = _rpStyHtml21(), mk = '<div class=rpsyg><div class=rpsyl>'; if (!RSY.d || h.indexOf(mk) < 0) return h; return h.replace(mk, mk + rpStyTata(RSY.d)); };
+(function () { var s = document.createElement('style'); s.id = 'rpcss21'; s.textContent = [
+".rptata{display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding:3px;border:1px solid var(--rl,#eadfe2);border-radius:12px;background:#fff}.rptata span{font-size:11.5px;font-weight:700;color:#6a5a5d;padding:0 6px 0 8px}",
+".rptata button{margin:0!important;padding:5px 12px!important;font-size:12.5px!important;border-radius:9px!important;min-height:0!important;background:transparent!important;color:var(--m)!important;border:0!important;box-shadow:none!important;font-weight:700!important}.rptata button.on{background:var(--m)!important;color:#fff!important}",
+".rpthm{display:block;width:100%;max-width:120px;margin:0 auto 6px}",
+".rppvw{overflow:hidden;border-radius:10px;background:#e9e6e7;padding:0}.rppvi [data-pj]{margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.18)}.rppvi{background:transparent}"
+].join('\n'); document.head.appendChild(s); })();
+
+/* =========================== PATCH 22: pengaman navigasi (lembar/overlay sisa tidak boleh menghalangi klik tab) =========================== */
+function rpUnlock() { try { ['rpov', 'rpkv'].forEach(function (id) { var e = document.getElementById(id); if (e && e.parentNode) e.parentNode.removeChild(e); }); document.body.classList.remove('rpovb'); if (document.body.style.overflow == 'hidden' && !document.querySelector('.ov,.modal,.dlg')) document.body.style.overflow = ''; } catch (e) { } }
+var _mgmt22 = mgmt;
+mgmt = function () { rpUnlock(); return _mgmt22.apply(this, arguments); };
 
 </script>
 </body></html>
