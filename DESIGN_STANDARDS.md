@@ -1,0 +1,35 @@
+# Standar Tampilan CERDAS (WAJIB untuk setiap fitur / tab baru)
+
+Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berlaku saat ini. Jangan membuat gaya baru bila sudah ada komponennya.
+
+## 1. Animasi loading awal = skeleton
+- Wadah tab diberi id unik dan teks awal `Memuat...`, lalu daftarkan di `SKM` (contoh `SKM.xyz=['table']`; varian: `list, rekap, asesmen, table, report, form, cards, dash, text, inline`).
+- Skeleton dibuat dengan `skHtml(varian, opsi, label)` / elemen `<sk-i>`; JANGAN memakai spinner atau teks "Memuat" polos.
+- Tambah varian baru lewat `SKV.nama=function(){...}` memakai `skBox/skL/skPanel/skStats/skTbl`.
+
+## 2. Satu animasi saja
+- Saat ada penanda proses (skeleton, progress, loader) animasi hiasan lain tidak boleh berjalan bersamaan. Daftarkan penanda baru pada `cdOwn()` (contoh `.xld,.xldt,.rkpw,.rmrun,.lpldb,.rpuc.ld`).
+- Animasi masuk (fade/slide) hanya sekali setelah data tampil; hormati `prefers-reduced-motion`.
+
+## 3. Tabel
+- Header pastel `#f8f1f3`, huruf kapital kecil warna marun, garis bawah 2px aksen, sudut membulat, zebra + hover lewat `background-image`. Tidak ada warna gradasi per kolom.
+- Kelas yang sudah tercakup: `.sc>table, .rat, .nrt, .xktb, .jqt, .hkt, .dtb, .bktb, .rptb, .rpspt, .arst, .lpt2, .gxt, #utb`, tabel dalam modal `.brdt/.sgdt`, dan pratinjau dokumen `table.tnt / td.tnh`. Tabel baru: pakai salah satu kelas itu atau tambahkan kelasnya ke daftar skin (patch p62/p63c). Tabel di dalam halaman dokumen berpaginasi (`[data-pb],[data-pj],[data-fx]`) TIDAK diberi skin.
+
+## 4. Daftar, tirai, tombol
+- Daftar/tirai: struktur jurnal `trai()` -> `.lpc.tr.trN.jl.jlt.jltN > .jlh/.jlb`. Kartu lama `.lpc` + `h3.lph` otomatis dinormalkan (p63c).
+- Tombol ekspor: `.jxe`; aksi baris: Ubah = `.jxa-e` (pil biru langit), Hapus = `.jxa-d` (pil mawar) dengan bayangan saat hover. Dekorator `xbDec` (p62a) dan p63e memasangnya otomatis pada tombol Edit/Hapus.
+- Menu samping memakai animasi bertahap yang sama (p63a `#sbcss`).
+
+## 5. Ringkasan data = kartu lembut
+- Pakai `sxCard({ac,ic,n,l,sub,w,click})` (kartu rekap lembut seperti Database Siswa & SDM): variabel `--ac`/`--sc`, gradasi tint 11%, border 22%, radius 18px, ikon pastel, angka besar berwarna. Angka dihitung naik (`dbdCount`).
+
+## 6. Grafik & dashboard
+- Hanya SVG murni (tanpa internet): `dbdBar, dbdHBar, dbdDonut, dbdRadar, dbdLine, dbdRing`, pembungkus `dbdPanel(judul, ikon, isi, {sub, w2, i})`, kosong = `dbdEm()`. Palet `DBD.pal`. Pada layar <900px jangan memakai viewBox lebar (`dbdWide()`).
+- Data dashboard dihitung di server (`dashData`, `dashSaya`, `siswaDash`), dibatasi hak akses; jangan kirim data pribadi guru lain.
+
+## 7. Desain header
+- Daftar `HDS` (21 desain). Desain baru: tambah ke `HDS` + CSS `html[data-hd=nama] header{...}` + pratinjau `.hdv-nama`. Warna mengikuti tema (`--m, --m2, --md, --mr`). Jangan memakai `backdrop-filter` (dimatikan demi kecepatan); gunakan warna kaca ringan.
+
+## 8. Lainnya
+- Awalan CSS unik per fitur; jangan memakai kelas `lg`. Fungsi server baru yang hanya membaca masuk `RDONLY`. Nama tab/sub tab dapat diganti Super Admin (Atur Tab) -> gunakan `navGroups()`/`ptitle()` agar nama ikut berubah.
+- Kunci API pribadi: disimpan di server, tidak pernah dikirim ke browser (hanya 4 karakter terakhir).
