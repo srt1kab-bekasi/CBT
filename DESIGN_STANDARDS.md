@@ -93,3 +93,23 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - **Soal Sumatif (p70e)**: mengikuti pola LKPD — tombol pilih tampilan `RL.sov`: **Butir Soal / Pratinjau / Dokumen Soal untuk Export** tepat di bawah kotak "Buat soal dengan AI"; pemilih dokumen `.rldc` (Kisi-kisi, Naskah Soal, Kunci & Pedoman Skor) dipakai di Pratinjau dan Dokumen Soal. Ekspor soal (`rplSoalSpec`) **tidak memuat tanda tangan** (Kepala Sekolah/Guru Mapel) — blok `sign` dibuang.
 - **Daftar Asesmen CBT (p70e)**: tombol Download Soal / Print Soal / Lembar Siswa / Print Lembar dipindah ke panel `.cbx` "Dokumen Soal" di tiap kartu: dua baris (Soal + Kunci Jawaban, Lembar Siswa) masing-masing JPG, PDF, Word, Excel, Print berwarna, plus pilihan **Tampilan Klasik/Elegan** yang memakai pengaturan yang sama dengan Rencana Pembelajaran (`localStorage 'rp_tata'`, bawaan Elegan di CBT). Ekspor lewat mesin yang sama (`cbxSpec` → `xdOut`, `P.el=1`, `XDS.force` dari `RP.cfg.tampil`), tanpa tanda tangan. Halaman "Lihat Soal" tetap memakai tombol lama (`dlSoal/printSoal`).
 - Uji baru: `ui70_rp` (raport & pengaturan), `ui70_rk` (gulir 20 baris & sejajar tombol), `ui70_nr`, `ui70_cw` (Catatan Wali Kelas, 18 PASS), `ui70_ss` (Soal Sumatif & panel CBT, 22 PASS). Uji bersifat headless/stub, belum diverifikasi pada Apps Script sungguhan.
+
+## Pembaruan 15 Des 2026 (sesi 2) — p71a / p71b
+
+**Bug "IMGC is not defined"**: `IMGC` (cache gambar soal) dipakai `loadImg`, `loadSoalImgs`, `buildDocx` tetapi tidak pernah dideklarasikan, sehingga ekspor/pratinjau soal bergambar gagal. Sekarang `var IMGC = ...` dideklarasikan di p71a. Aturan: setiap global yang dipakai lintas patch harus dideklarasikan di tempat pertama dipakai.
+
+**Nilai Intrakurikuler**
+- Urutan sub-tab tetap: 1. Buku Nilai Mapel, 2. Catatan Wali Kelas, 3. Buku Raport (`nrSw` wrapper menata ulang tombol).
+- Daftar Catatan Wali Kelas (`cwList`) memakai pola Daftar Mapel: kartu statistik `.nrk`, pencarian, chip jenjang, grup `details.nrg`, baris `.nrr` dengan bar progres + status Lengkap/Berjalan/Kosong.
+- Buku Raport: rekap (Jumlah Nilai, Rata-rata, Peringkat, Tuntas KKM) dalam SATU baris chip pill; tabel Intrakurikuler memakai seksi pengaturan `bk` (warna blok baris ganjil/genap) dan setiap seksi punya warna font `f` (kosong = otomatis). Server `rpClean_` menyimpan `bk` dan `f`.
+- Cetak raport: margin halaman 15 mm putih di semua sisi, isi dibingkai border 2px dengan sudut 14px (zoom .94 agar muat di A4/F4).
+
+**Header ponsel/tablet**: pada `(pointer:coarse) and (hover:none)` atau layar <=860px, header hanya logo (pemicu menu samping) + nama sekolah. Tombol pengguna ada di menu samping.
+
+**Asesmen CBT**
+- Panel "Dokumen Soal" di Daftar Asesmen: hanya Word, PDF, Print; dua ubin (Soal + Kunci, Lembar Siswa) + pilihan Klasik/Elegan. Prefiks CSS `cbx*`.
+- Formulir Buat/Edit Asesmen: toggle **Soal Manual | Soal dengan AI** (`CBA.mode`, bawaan manual) disisipkan lewat pembungkus `drawE`. Prefiks CSS/fungsi `cba*`.
+- Panel AI: topik, jenis asesmen, CP/TP/ATP, jumlah PG/Jawaban Singkat/Uraian, 4/5 opsi, desain soal (std, stim, akm, bertahap, visual), tingkatan LOTS (C1-C2)/MOTS (C3)/HOTS (C4-C6) yang menandai level otomatis, level C1-C6 dengan KKO Taksonomi Bloom revisi yang dapat dipilih, 11 variasi (multi-pilih), rekomendasi gambar, mode ganti/tambah.
+- Server: `cbtSoalAi` (maks 10 soal per panggilan; klien memecah 8 per panggilan dan mengirim daftar `avoid`) dan `cbtImgAi` (SVG). **Jangan** masukkan keduanya ke `RDONLY` (fungsi AI/tulis). Butuh kunci API AI yang sudah dikonfigurasi.
+- Rekomendasi gambar per soal (`gm`) -> tombol "Buat gambar dengan AI" -> SVG -> PNG (canvas) -> `upl(...,'media',...)` -> URL dilekatkan di `m` soal.
+- Uji: `ui71_rp`, `ui71_cb`, `ui71_hd` (ada di `runall.sh`).
