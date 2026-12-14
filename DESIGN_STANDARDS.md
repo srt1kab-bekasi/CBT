@@ -45,3 +45,8 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - Semua desain berbasis variabel CSS `--hx-*` (warna `c1/c2/c3/fg/ft/...`, ukuran `fs/lg/r/bw/...`) dan atribut `data-hgm/htx/hbe/hax/hbs/hlg`. Penyesuaian pengguna disimpan di `TS.hx` dan dipasang sebagai style inline di `<html>` sehingga mengalahkan nilai bawaan template.
 - Desain header BARU wajib: (1) ditulis dengan variabel `--hx-*`, (2) didaftarkan di `HDS` dan `HXD` (nilai bawaan atribut), (3) punya mini-pratinjau `.hxm-<kunci>`, (4) tidak mengubah header halaman ujian (`data-sc=exam|sintro|fin`), (5) tanpa `backdrop-filter`, (6) menghormati `prefers-reduced-motion`.
 - Lapisan `header:before` = tekstur, `header:after` = animasi latar (kilau/denyut/pindai); dekorasi template memakai lapisan `background` (`--hx-deco`), bukan pseudo-element.
+
+## Pembaruan 14 Des 2026 — Header & Buku Nilai
+- **Header**: kompak (tombol 12,5px, logo 40px) agar muat satu baris di layar 100%; `overflow:visible` (efek hover tidak terpotong), lapisan tekstur/animasi dipotong mengikuti lengkung; Aurora menggantung dengan margin samping agar ujung bawah melengkung terlihat; Neumorphism memakai permukaan senada halaman, tombol/logo/avatar timbul, judul cekung; di HP logo+nama di baris 1, tombol ikon di baris 2.
+- **Tabel Buku Nilai**: warna solid lembut (tanpa gradien); tiap kolom jenis nilai diberi nuansa pastel sesuai jenisnya (`--cc`), kolom rata-rata/rekap bernuansa netral/pastel. Jangan memakai warna jenuh untuk badge kolom.
+- **Daftar Buku Nilai Mapel**: dikelompokkan per rombel (`details.nrg`), baris mapel rapi (`.nrr`) dengan ikon berwarna `mpc()`, kelengkapan, status, aksi; ada pencarian, filter jenjang, Buka/Tutup semua.
