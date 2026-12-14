@@ -33,3 +33,9 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 ## 8. Lainnya
 - Awalan CSS unik per fitur; jangan memakai kelas `lg`. Fungsi server baru yang hanya membaca masuk `RDONLY`. Nama tab/sub tab dapat diganti Super Admin (Atur Tab) -> gunakan `navGroups()`/`ptitle()` agar nama ikut berubah.
 - Kunci API pribadi: disimpan di server, tidak pernah dikirim ke browser (hanya 4 karakter terakhir).
+
+## Tambahan 2026-12-14
+- **Liquid Pill (p65c)**: setiap bar tab / sub-tab baru (kelas `.gtabs`, `.gsub`, `.nrtabs`, `.nrseg`, `.sbs`, `.akn`, `.nrsw2`) otomatis memakai indikator pill yang meluncur dengan efek cairan. Untuk bar tab baru cukup beri kelas `on` pada item aktif dan daftarkan pasangan wadah/item di array `CF` pada patch p65c. Jangan menambah animasi lain pada tab aktif (aturan "satu animasi saja"). Menghormati `prefers-reduced-motion`.
+- **Identitas Diri / Profil Siswa (p65b)**: kartu hero berlatar tema, avatar bercincin, indikator kelengkapan, kartu seksi putih dengan header ikon, bar simpan sticky. Id field lama (`pn,pk,pnp,pj,pst,pe,pp,pf,pfi`) wajib dipertahankan.
+- **Buku Nilai Mapel (p65a)**: tombol "Buat Buku Nilai" membuat buku untuk SELURUH mapel satu kelas sekaligus (`nrSaveBatch`), mapel yang sudah ada dilewati, dan editor memiliki pil pengalih antar mapel dengan progres pengisian.
+- **Dashboard**: selalu 10 kartu ringkas (5x2 pada layar lebar, 2x5 pada layar sempit).
