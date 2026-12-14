@@ -39,3 +39,9 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - **Identitas Diri / Profil Siswa (p65b)**: kartu hero berlatar tema, avatar bercincin, indikator kelengkapan, kartu seksi putih dengan header ikon, bar simpan sticky. Id field lama (`pn,pk,pnp,pj,pst,pe,pp,pf,pfi`) wajib dipertahankan.
 - **Buku Nilai Mapel (p65a)**: tombol "Buat Buku Nilai" membuat buku untuk SELURUH mapel satu kelas sekaligus (`nrSaveBatch`), mapel yang sudah ada dilewati, dan editor memiliki pil pengalih antar mapel dengan progres pengisian.
 - **Dashboard**: selalu 10 kartu ringkas (5x2 pada layar lebar, 2x5 pada layar sempit).
+
+## Desain Header v2 (2026-12-14, p66a/p66b)
+- Tersedia 10 desain: Aurora, Neumorphism, Glassmorphism, Minimalis + 6 baru (Dermaga `dock`, Rel Samping `rail`, Lambang Tengah `crest`, Pulau Melayang `isle`, Studio Miring `split`, Panel HUD `hud`). Desain lama lain dihapus; tema tersimpan yang memakainya otomatis kembali ke "Bawaan".
+- Semua desain berbasis variabel CSS `--hx-*` (warna `c1/c2/c3/fg/ft/...`, ukuran `fs/lg/r/bw/...`) dan atribut `data-hgm/htx/hbe/hax/hbs/hlg`. Penyesuaian pengguna disimpan di `TS.hx` dan dipasang sebagai style inline di `<html>` sehingga mengalahkan nilai bawaan template.
+- Desain header BARU wajib: (1) ditulis dengan variabel `--hx-*`, (2) didaftarkan di `HDS` dan `HXD` (nilai bawaan atribut), (3) punya mini-pratinjau `.hxm-<kunci>`, (4) tidak mengubah header halaman ujian (`data-sc=exam|sintro|fin`), (5) tanpa `backdrop-filter`, (6) menghormati `prefers-reduced-motion`.
+- Lapisan `header:before` = tekstur, `header:after` = animasi latar (kilau/denyut/pindai); dekorasi template memakai lapisan `background` (`--hx-deco`), bukan pseudo-element.
