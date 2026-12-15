@@ -130,3 +130,23 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - Foto siswa pada baris *Nama Peserta Didik* (`rvpTd`): bingkai berbayang (potret/bulat/kotak), inisial bila belum ada foto, dimuat bertahap lewat `fotoSiswa` (cache `FC`), ekspor JPG/PDF/Print menunggu foto (`rvpReady`). Tidak ikut pada Word. Tinggi baris identitas bertambah 16 px (`RVP.D`) dengan `nrpDims`/`nrpPerPage` dibungkus agar tetap muat. Pengaturan `st.ph` (bawaan aktif) dan `st.ps`.
 - Tema baru **Putih Elegan** (`st.tm='clean'`, `nrpBlockClean`): dasar putih, garis tipis, header tabel kapital beraksen, bingkai ganda. Pengaturan desain `st.cl` = {ac aksen, ln garis, ti serif/sans, fm ganda/tipis/none}. `rvsEff` dibungkus agar bawaan warna tiap bagian mengikuti tema; reset warna tidak menghapus tema. Server `rpClean_` menyimpan `ph`, `ps`, `tm`, `cl`.
 - Uji: `ui72_cb`, `ui72_rp` (ada di `runall.sh`).
+
+## Pembaruan 15 Des 2026 (sesi 4) — p72a (lanjutan): CP/TP/ATP mandiri, buat ulang per soal, kelola gambar AI
+
+**Sumber data CP (Rencana Pembelajaran)**
+- Panel "Materi & Capaian" menampilkan *Sumber data CP* (pemilih Fase + Mata pelajaran, diisi dari `getRpCp`). Default otomatis dari Jenjang/Kelas/Mapel formulir (kecocokan persis `rpNorm`, lalu kecocokan "mengandung"); guru dapat menggantinya (`CBA.src`, `cbaSrcSet`) bila nama mapel di CP berbeda. Pilihan sumber direset bila jenjang/kelas/mapel formulir berubah.
+- Tiga daftar mandiri (CP, TP, ATP) dari seluruh materi, masing-masing multi-pilih, ada pencarian (`CBA.q`, `cbaQ`) dan "Pilih semua / Kosongkan" per daftar. Kunci item: `cp:<id>`, `tp:<id>|<no>`, `atp:<id>|<no>`; status di `CBA.scp/stp/satp`, materi di `CBA.sk`.
+- Memilih item otomatis menambahkan nama materi ke Topik. Chip materi = pintasan "pilih semua milik materi ini" (ATP disaring sesuai kelas & semester).
+- Pembaruan DOM di tempat (`cbaMark`, atribut `data-k`, `data-cnt`) agar scroll/fokus tidak hilang; textarea `#cbat_cp/tp/atp/topik` tetap bebas diedit manual (baris pilihan tetap bisa dicabut tanpa merusak ketikan).
+
+**Soal memperhatikan semua setelan**
+- Payload `cbtSoalAi` kini memuat `fase`, `semester`, `namaAs`, dan tiap butir `plan[i].tp` (round-robin dari baris TP terpilih → seluruh TP tercakup). Server: `plan[].tp`, ctx fase/semester/nama.
+
+**Buat ulang per soal (`cbaRv`)**
+- Tombol "Buat ulang dengan AI" pada setiap soal (mode manual maupun AI). Modal: cara (perbaiki / pengganti baru), level C1–C6, KKO, desain, variasi, TP yang diukur, catatan, opsi gambar. Memanggil `cbtSoalAi` dengan `n=1`, `plan:[…]`, `rev:{q,o,k,cat}` (server menambahkan blok "REVISI BUTIR"). Hasil menggantikan q/o/k/lv/ind soal itu (jenis tetap), lalu tetap dapat disunting manual.
+- Fungsi AI ini TIDAK masuk regex `RDONLY`.
+
+**Gambar AI terpasang (`s.gx = {tp,jd,ds,url}`)**
+- Setelah gambar dibuat/diunggah, `gm` (rekomendasi) diganti `gx` + kartu `.cbagx`: thumbnail, judul & deskripsi dapat disunting, instruksi perbaikan, Buat ulang (AI), Salin prompt, Unggah pengganti, Hapus gambar. URL lama diganti (bukan ditumpuk) di `s.m`; thumbnail disimpan di `CBA.th[url]` (tidak ikut tersimpan), dimuat lazy lewat `loadImg` saat soal dibuka kembali.
+
+**Aturan CSS baru**: tanpa `vh/vw` mentah (pakai `calc(N*var(--vh|--vw))`); kelas baru `cbarv*`, `cbagx*`, `cbasrc`, `cbasch`, `cbafm3`, `cbacol`, `cbaall`, `cbaemp`.
