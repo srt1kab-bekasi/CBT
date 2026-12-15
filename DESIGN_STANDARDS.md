@@ -113,3 +113,20 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - Server: `cbtSoalAi` (maks 10 soal per panggilan; klien memecah 8 per panggilan dan mengirim daftar `avoid`) dan `cbtImgAi` (SVG). **Jangan** masukkan keduanya ke `RDONLY` (fungsi AI/tulis). Butuh kunci API AI yang sudah dikonfigurasi.
 - Rekomendasi gambar per soal (`gm`) -> tombol "Buat gambar dengan AI" -> SVG -> PNG (canvas) -> `upl(...,'media',...)` -> URL dilekatkan di `m` soal.
 - Uji: `ui71_rp`, `ui71_cb`, `ui71_hd` (ada di `runall.sh`).
+
+## Pembaruan 15 Des 2026 (sesi 3) — p72a / p72b
+
+**Asesmen CBT › Soal dengan AI (p72a)**
+- Urutan formulir mode AI: toggle → formulir asesmen (Jenjang, Kelas, Mapel, Tahun, Semester, Nama, Rombel, Tema Tampilan Ujian) → *Jumlah & Bentuk Soal* → kartu **Penyedia AI** → bagian 1–5 → tombol Buat.
+- Kartu Penyedia AI memakai ulang komponen Modul Ajar (`rpOptSheet`/`x8Sheet`, `RPO`): ringkasan (`.x8hero`: penyedia, model, sisa kuota) dan daftar pilih penyedia/model di dalam `<details>`. `rpOptUpd` dan `rpOptPanel` dibungkus agar kartu inline ikut tersegarkan. Jangan menduplikasi logika pemilihan AI; selalu pakai `RPO`.
+- Bagian 1 *Materi & Capaian*: data diambil dari Rencana Pembelajaran (`getRpCp` lalu `getRpCpMapel` per fase+mapel; fase dari `rpFaseOf`). Topik/CP/TP/ATP dipilih multi-pilih; isian tetap bisa diketik manual (penambahan/penghapusan baris per item, ketikan manual tidak ditimpa). ATP otomatis dipilih sesuai kelas & semester.
+- Bagian 2–4 (Desain, Tingkatan/KKO, Variasi): multi-pilih dengan **persentase** (slider, total selalu 100, bar tersinkron, perkiraan jumlah soal). Tingkatan LOTS/MOTS/HOTS adalah jumlah dari level C1–C6 dan dapat diatur langsung. Helper: `cbaRound/cbaNormMap/cbaEq/cbaSetPct/cbaTkPct/cbaCounts`.
+- `cbaPlan()` menurunkan rencana per butir (desain, level, KKO, variasi) dari persentase; uraian memperoleh level tertinggi, jawaban singkat level terendah. Rencana dikirim ke server `cbtSoalAi` (`o.plan`).
+- Bagian 5 Gambar: 11 gaya gambar (satu gaya merata untuk semua soal), "Buat semua gambar dengan AI", opsi otomatis sesudah soal jadi, per soal: Buat dengan AI / Salin prompt (+ prompt terlihat) / Unggah gambar / Abaikan. Pakai `rpModGap()` sebagai jeda antar-panggilan AI.
+- Teks kecil pada toggle Soal Manual/AI: warna eksplisit (putih pada tombol aktif, `#6f4b55` pada tidak aktif, tanpa opacity).
+- Jangan masukkan `cbtSoalAi`/`cbtImgAi` ke `RDONLY`.
+
+**Raport (p72b)**
+- Foto siswa pada baris *Nama Peserta Didik* (`rvpTd`): bingkai berbayang (potret/bulat/kotak), inisial bila belum ada foto, dimuat bertahap lewat `fotoSiswa` (cache `FC`), ekspor JPG/PDF/Print menunggu foto (`rvpReady`). Tidak ikut pada Word. Tinggi baris identitas bertambah 16 px (`RVP.D`) dengan `nrpDims`/`nrpPerPage` dibungkus agar tetap muat. Pengaturan `st.ph` (bawaan aktif) dan `st.ps`.
+- Tema baru **Putih Elegan** (`st.tm='clean'`, `nrpBlockClean`): dasar putih, garis tipis, header tabel kapital beraksen, bingkai ganda. Pengaturan desain `st.cl` = {ac aksen, ln garis, ti serif/sans, fm ganda/tipis/none}. `rvsEff` dibungkus agar bawaan warna tiap bagian mengikuti tema; reset warna tidak menghapus tema. Server `rpClean_` menyimpan `ph`, `ps`, `tm`, `cl`.
+- Uji: `ui72_cb`, `ui72_rp` (ada di `runall.sh`).
