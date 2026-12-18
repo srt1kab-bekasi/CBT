@@ -172,3 +172,21 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - **Catatan wajib**: setiap gambar berhasil menampilkan `CBA_NOTE` "Hasil generate gambar tergantung kemampuan dari model AI yang digunakan…" + "Dibuat oleh: <penyedia · model>" (toast & kartu `.cbagxn`).
 - **Panel info** `<details class=cbaimi>`: rekomendasi model gambar gratis & berbayar, catatan bahwa model gambar API Gemini tidak punya kuota gratis (perlu billing). Beri keterangan "Per Des 2026".
 - **Aturan baru**: bila gambar dipasang lewat kode, sinkronkan juga input DOM `.sm[data-n]` (`cbaPutImgS`) agar `sv()` tidak menimpa `s.m` dengan nilai lama. Tes: `ui75_cb` (22 uji), `ui72`–`ui74` disesuaikan.
+
+## Pembaruan 18 Des 2026 (sesi 7) — Rombel diperbaiki & dipercantik; Tab baru "Tata Usaha" > "Pengajuan Cuti"
+
+**Rombongan Belajar (Database Siswa) — p73a**
+- **Penyebab bug**: kelas `.rkg` (kelompok Kelas di Rombel) bentrok dengan `.rkg{display:grid;grid-template-columns:repeat(7,…)}` milik kalender Rencana Pembelajaran (CSS di string JS ±baris 11374) ⇒ isi kelompok Kelas terpecah jadi 7 kolom sempit (judul "Kelas" terpotong, bar vertikal). **Aturan**: sebelum memakai nama kelas baru, cari seluruh `index.html` termasuk string CSS di dalam JS (`grep -n "\.nama[{ ,.:>]"`).
+- Kelas Rombel kini berawalan `rbx*` (`rbxj` jenjang, `rbxk` kelas, `rbxc` kartu rombel, `rbxhd` header kartu, `rbxav` avatar, `rbxs` kartu ringkasan). `rbGroupify`, `rbgT`, `rbgVis` ditimpa di p73a.
+- Desain baru: 5 kartu ringkasan (rombel, siswa dalam rombel, rombel kosong, belum ada wali kelas, siswa belum masuk rombel), banner jenjang berwarna, kelompok kelas, kartu rombel berpetak 2 kolom (1 kolom di ponsel; kartu yang dibuka melebar penuh), avatar nama rombel, info wali kelas, avatar inisial siswa di tabel.
+- Kartu rombel ditandai `data-tn=1` agar tidak diubah otomatis oleh normalizer tirai (`norm()` p63c yang mengganti `h3.lph` menjadi `.jlh`).
+- Uji: `ui76_rb` (desktop & ponsel).
+
+**Tata Usaha > Pengajuan Cuti — Code.gs, p73b (UI), p73c (dokumen)**
+- Navigasi: grup `tu` "Tata Usaha" (setelah Humas) berisi sub-tab `tuc` "Pengajuan Cuti". Hak akses `tuc` (Lihat/Tambah/Edit/Hapus) ada di matriks Hak Akses; jabatan berisi "Tata Usaha / TU / Administrasi" otomatis penuh, Kepala Sekolah hanya Lihat. Tombol dijaga `HKP` (`tuNew/tuEdit/tuDel/tuSetOpen`). `tuCutiList` masuk `RDONLY`; fungsi tulis tidak.
+- Server: sheet `TuCuti` (ID, TANGGAL, NIK, NAMA, JENIS, MULAI, SELESAI, HARI, OLEH, DIBUAT, JSON). Fungsi `tuCutiList` (daftar + pengaturan + daftar SDM), `tuCutiSave`, `tuCutiDel`, `tuCutiSet`. Pengaturan disimpan di `RpSet` kunci `tucuti`: kota, tujuan, Yth., unit, Kepala Bidang (nama, NIP, jabatan), Kepala Sekolah (otomatis dari SDM berjabatan "Kepala Sekolah" / pilih SDM / manual), daftar Pangkat-Golongan & Jabatan. Pangkat/Jabatan baru yang diketik otomatis menjadi pilihan berikutnya.
+- Isi pengajuan disimpan lengkap (termasuk salinan pejabat & lokasi saat dibuat) di kolom JSON sehingga dokumen lama tidak berubah saat pengaturan diganti.
+- UI: daftar kartu (ringkasan, cari, filter jenis, status Selesai/Sedang cuti/Akan datang) dan editor bernomor I–VIII + Dokumen ke-2 dengan **pratinjau langsung** 2 halaman (`tuPrev`, skala otomatis). Nama dipilih dari SDM ⇒ NIP/Jabatan otomatis; Jumlah hari otomatis dari tanggal (dapat diubah); catatan cuti hanya aktif untuk jenis terpilih; kolom pertimbangan/keputusan punya tombol centang.
+- Dokumen: satu spesifikasi (`tuSpec`) dirender ke HTML (`tuDocHtml`: pratinjau, PDF per halaman `[data-pj]` via `xdShot`, Print via `prnIso`) dan ke **.docx asli** (`tuBuildDocx` memakai `zipDocx`/`XH` yang sudah ada). Format HTML-sebagai-.doc TIDAK dipakai karena tabelnya membengkak/ tidak konsisten di pengimpor lain.
+- Aturan: halaman 1 harus muat ≤1047 px pada lebar 718 px (PDF) dan 1 lembar A4 pada .docx; diuji di `ui77_tu` (dan konversi .docx lewat LibreOffice = 2 halaman).
+- Nama global baru berawalan `tu`/`TU`; CSS berawalan `tux`, tanpa `vh/vw` mentah.
