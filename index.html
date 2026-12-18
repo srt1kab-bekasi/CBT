@@ -910,7 +910,7 @@ function refL() { if (LC.p) return LC.p; var v = LC.v, p = api('listAsesmen', U.
 function getL() { var age = Date.now() - LC.t; if (LC.d && age < 300000) { if (age > 20000) refL().catch(function () { }); return Promise.resolve(LC.d); } return refL().catch(function (e) { alert('Error: ' + e); throw e; }); }
 function refU(tp) { var c = UC[tp] = UC[tp] || { d: null, t: 0, p: null }; if (c.p) return c.p; var v = LC.v, p = api('listUsers', U.nik, PW, tp, tp == 'Siswa' ? (window.UDB || '') : '').then(function (d) { if (v === LC.v) { c.d = d; c.t = Date.now(); } c.p = null; return d; }, function (e) { c.p = null; throw e; }); c.p = p; return p; }
 function getU(tp) { var c = UC[tp], age = c ? Date.now() - c.t : 1e9; if (c && c.d && age < 300000) { if (age > 20000) refU(tp).catch(function () { }); return Promise.resolve(c.d); } return refU(tp).catch(function (e) { alert('Error: ' + e); throw e; }); }
-var RDONLY = /^(tuCutiList|bkBadge|hmTamuList|hmAcaraList|hmBadge|hmTamuTtd|dash|siswaDash|myAiKeys|monitor|histPesan|distAll|report|docGet|kkGet|list|live|get|cfg|foto|kop|login|siswaList|guruList|kartuList|kartuPList|kartuSrc|kartuPSrc|kartuDesGet|jadwalList|periodeLap|periodeBase|periodeRoom|rombelAll|agendaList|jurnalList|jurnalRekap|piketList|piketRef|mpJadwalList|lmsGrupList|lmsItems|lmsAsesmenOpts|lmsKumpulList|lmsStatusList|jwList|waliInfo|dbSiswaList|jurnalProfil|agendaJadwal|soalInfo|soalView|gdAll|prepExport|ping|pengawasKunci|rekapSiswa|hakMe|hakGet|srGdList|srBrList|srStokHist|srRooms|poll|cam|rtc|startExam|submit|verify|reset|clear)/;
+var RDONLY = /^(dkmList|dkmFolderFiles|tubList|tubGet|tuCutiList|bkBadge|hmTamuList|hmAcaraList|hmBadge|hmTamuTtd|dash|siswaDash|myAiKeys|monitor|histPesan|distAll|report|docGet|kkGet|list|live|get|cfg|foto|kop|login|siswaList|guruList|kartuList|kartuPList|kartuSrc|kartuPSrc|kartuDesGet|jadwalList|periodeLap|periodeBase|periodeRoom|rombelAll|agendaList|jurnalList|jurnalRekap|piketList|piketRef|mpJadwalList|lmsGrupList|lmsItems|lmsAsesmenOpts|lmsKumpulList|lmsStatusList|jwList|waliInfo|dbSiswaList|jurnalProfil|agendaJadwal|soalInfo|soalView|gdAll|prepExport|ping|pengawasKunci|rekapSiswa|hakMe|hakGet|srGdList|srBrList|srStokHist|srRooms|poll|cam|rtc|startExam|submit|verify|reset|clear)/;
 /* ===== Penghubung ke server =====
    Jika halaman ini dibuka DI DALAM Apps Script (link script.google.com) -> memakai google.script.run bawaan.
    Jika halaman ini DIHOSTING DI LUAR Apps Script (GitHub Pages / Netlify / dll.) -> memanggil Web App Apps Script lewat fetch.
@@ -1269,6 +1269,14 @@ function mgmt() {
                     if (t == 'tuc') {
                         c = "<div id=tuw class=tuw>Memuat...</div>";
                         setTimeout(tuInit, 0);
+                    }
+                    if (t == 'hmd') {
+                        c = "<div id=dkw class=dkw>Memuat...</div>";
+                        setTimeout(dkmInit, 0);
+                    }
+                    if (t == 'tub') {
+                        c = "<div id=arw class=arw>Memuat...</div>";
+                        setTimeout(arbInit, 0);
                     }
                     if (t == 'hm' || t == 'hma') {
                         c = "<div id=hmw class=hmw>Memuat...</div>";
@@ -18378,5 +18386,549 @@ window.addEventListener('resize', function () { if (TU.ed && document.getElement
   ].join('\n'); document.head.appendChild(st);
 })();
 
+/* ===== p74a: Penampil dokumen & galeri foto (dvw*) + Tab Humas > sub-tab "Dokumentasi Kegiatan" (dkm*) ===== */
+(function () {
+  IC.dkImg = '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>';
+  IC.dkFolder = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+  IC.dkLink = '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>';
+  IC.dkUp = '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>';
+  IC.dkX = '<path d="M6 6l12 12M18 6L6 18"/>';
+  IC.dkL = '<path d="M15 5l-7 7 7 7"/>'; IC.dkR = '<path d="M9 5l7 7-7 7"/>';
+  IC.dkPause = '<path d="M8 5v14M16 5v14"/>';
+  IC.dkZi = '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/>'; IC.dkZo = '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/>';
+  IC.dkCopy = '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>';
+  IC.dkExt = '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>';
+  IC.dkArc = '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>';
+  IC.dkZip = '<path d="M21 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"/><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M12 11v6M9 14l3 3 3-3"/>';
+  IC.dkGlobe = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';
+  var ia = -1; NGD.forEach(function (d, i) { if (d.k == 'hm') ia = i; });
+  NGD.forEach(function (d) { if (d.k == 'hm' && d.s.indexOf('hmd') < 0) d.s.push('hmd'); });
+  if (HKAL.indexOf('hmd') < 0) HKAL.push('hmd');
+  HKP.push([/\bdkmNew\(/, 'hmd', 'a'], [/\bdkmEdit\(/, 'hmd', 'e'], [/\bdkmDel\(/, 'hmd', 'd']);
+  HKRX = new RegExp(HKP.map(function (p) { return p[0].source; }).join('|'));
+  PTT.hmd = 'DOKUMENTASI KEGIATAN'; SKM.dkw = ['cards'];
+})();
+var _hT74 = hkTabs; hkTabs = function () {
+  var a = _hT74.apply(this, arguments), by = {}; a.forEach(function (x) { by[x[0]] = x; });
+  if (!by.hmd && can('hmd', 'v')) { var ids = a.map(function (x) { return x[0]; }), i = ids.indexOf('hma'); if (i < 0) i = ids.indexOf('hm'); a.splice(i >= 0 ? i + 1 : a.length, 0, ['hmd', 'Dokumentasi', 'dkImg']); }
+  return a; };
+
+/* ============================ PENAMPIL (dipakai Humas & Tata Usaha) ============================ */
+var DVW = { it: [], i: 0, ttl: '', sub: '', gr: 0, z: 1, tm: 0, ld: null, urls: {}, tok: 0, empty: '', on: 0, busy: '', ov: '', lk: '', zp: null };
+var DVK = { pdf: ['PDF', '#dc2626'], word: ['DOC', '#2563eb'], excel: ['XLS', '#16a34a'], ppt: ['PPT', '#ea580c'], audio: ['AUDIO', '#7c3aed'], video: ['VIDEO', '#db2777'], image: ['FOTO', '#0891b2'], yt: ['VIDEO', '#db2777'], drive: ['DRIVE', '#0f766e'], folder: ['FOLDER', '#ca8a04'], link: ['LINK', '#475569'], file: ['FILE', '#64748b'] };
+function dvTh(id, w) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 360); }
+/* f: {id,n,m,s} berkas Drive | {u,n} tautan | {fold,n} folder tersemat ; ex: {priv:1, ent:'id entri'} */
+function dvItem(f, ex) {
+  var o = { id: f.id || '', n: f.n || '', m: f.m || '', s: f.s || 0, u: f.u || '', dn: f.dn || '', k: 'file', fr: 0, ext: 0, priv: ex && ex.priv ? 1 : 0, ent: ex && ex.ent || '' };
+  if (f.fold) { o.k = 'folder'; o.fr = 1; o.pv = 'https://drive.google.com/embeddedfolderview?id=' + encodeURIComponent(f.fold) + '#grid'; o.open = 'https://drive.google.com/drive/folders/' + encodeURIComponent(f.fold); o.dl = o.open; return o; }
+  if (f.id) {
+    o.k = lmKind(o.n, o.m); var id = encodeURIComponent(f.id);
+    o.open = 'https://drive.google.com/file/d/' + id + '/view'; o.dl = 'https://drive.google.com/uc?export=download&id=' + id;
+    if (o.priv) { o.open = ''; o.dl = ''; return o; }
+    if (o.k == 'image') { o.th = dvTh(f.id, 360); o.full = dvTh(f.id, 2000); o.full2 = 'https://drive.google.com/uc?export=view&id=' + id; o.pv = 'https://drive.google.com/file/d/' + id + '/preview'; }
+    else { o.fr = 1; o.pv = 'https://drive.google.com/file/d/' + id + '/preview'; }
+    return o;
+  }
+  var em = lmEmb({ k: 'l', u: f.u, n: f.n || f.u }); o.open = f.u; o.dl = em.dl || f.u; o.n = f.n || f.u;
+  if (em.mode == 'img') { o.k = 'image'; o.th = em.src; o.full = em.src; o.full2 = em.src; }
+  else if (em.mode == 'ext') { o.k = 'link'; o.ext = 1; }
+  else { o.fr = 1; o.pv = em.src; o.k = em.kind == 'yt' ? 'yt' : (lmDrvId(f.u) || /docs\.google\.com/.test(f.u) ? 'drive' : (em.kind || 'file')); }
+  return o;
+}
+function dvTile(it, i, big) {
+  var k = DVK[it.k] || DVK.file, th = it.th ? '<img src="' + esc(it.th) + '" alt="" loading=lazy onerror="this.style.display=\'none\'">' : '';
+  return '<div role=button tabindex=0 class="dvxt' + (i === DVW.i ? ' on' : '') + (big ? ' big' : '') + '" data-i=' + i + ' onclick="dvGo(' + i + ',1)" onkeydown="if(event.key==\'Enter\')dvGo(' + i + ',1)" title="' + esc(it.n) + '"><span class=dvxtk style="background:' + k[1] + '">' + k[0] + '</span>' + th + (big ? '<small>' + (it.dn ? esc(it.dn) + ' / ' : '') + esc(it.n) + '</small>' + (it.dl && !it.priv && !it.ext ? '<a class=dvxtd href="' + esc(it.dl) + '" target=_blank rel=noopener download title="Unduh ' + esc(it.n) + '" onclick="event.stopPropagation()">' + ic('download', 15) + '</a>' : '') : '') + '</div>';
+}
+function dvOpen(items, i, o) {
+  o = o || {}; dvClose(1); DVW.it = items || []; DVW.i = Math.max(0, Math.min(i || 0, Math.max(0, DVW.it.length - 1))); DVW.ttl = o.title || 'Dokumen'; DVW.sub = o.sub || ''; DVW.gr = o.grid && DVW.it.length > 1 ? 1 : 0; DVW.z = 1; DVW.ld = o.loader || null; DVW.empty = o.empty || 'Tidak ada berkas untuk ditampilkan.'; DVW.lk = o.link || ''; DVW.zp = o.zip || null; DVW.busy = o.busy || ''; DVW.tok = ++DVW.tok; DVW.on = 1;
+  var d = document.createElement('div'); d.id = 'dvx'; d.className = 'dvx'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', DVW.ttl);
+  d.innerHTML = '<div class=dvxh><div class=dvxhi>' + ic('dkImg', 20) + '</div><div class=dvxht><b id=dvxttl></b><small id=dvxsub></small></div><span class=dvxct id=dvxct></span>'
+    + '<div class=dvxbs><button type=button class="dvxb dvxbg" id=dvxbg onclick="dvGrid()" title="Tampilan galeri (G)">' + ic('grid', 18) + '<span>Galeri</span></button>'
+    + '<button type=button class=dvxb id=dvxbp onclick="dvPlay()" title="Putar otomatis (Spasi)">' + ic('play', 18) + '</button>'
+    + '<button type=button class=dvxb id=dvxbzo onclick="dvZoom(-1)" title="Perkecil (-)">' + ic('dkZo', 18) + '</button><button type=button class=dvxb id=dvxbzi onclick="dvZoom(1)" title="Perbesar (+)">' + ic('dkZi', 18) + '</button>'
+    + '<button type=button class="dvxb dvxbc" id=dvxcp onclick="dvCopy()" title="Salin link kegiatan ini">' + ic('dkCopy', 18) + '<span>Salin Link</span></button><button type=button class="dvxb dvxbc" id=dvxzp onclick="dvZip()" title="Unduh semua berkas (ZIP)">' + ic('dkZip', 18) + '<span>ZIP</span></button>'
+    + '<a class=dvxb id=dvxdl target=_blank rel=noopener download title="Unduh">' + ic('download', 18) + '</a><a class=dvxb id=dvxop target=_blank rel=noopener title="Buka di tab baru">' + ic('dkExt', 18) + '</a>'
+    + '<button type=button class="dvxb dvxbx" onclick="dvClose()" title="Tutup (Esc)">' + ic('dkX', 20) + '</button></div></div>'
+    + '<div class=dvxm><button type=button class="dvxnv l" id=dvxl onclick="dvGo(-1)" aria-label="Sebelumnya">' + ic('dkL', 26) + '</button><div class=dvxst id=dvxst></div><button type=button class="dvxnv r" id=dvxr onclick="dvGo(1)" aria-label="Berikutnya">' + ic('dkR', 26) + '</button><div class=dvxgp id=dvxgp></div></div>'
+    + '<div class=dvxfs id=dvxfs></div>';
+  document.body.appendChild(d); try { DVW.ov = document.body.style.overflow; document.body.style.overflow = 'hidden'; } catch (e) { }
+  d.querySelector('#dvxcp').style.display = DVW.lk ? '' : 'none'; d.querySelector('#dvxzp').style.display = DVW.zp ? '' : 'none';
+  document.addEventListener('keydown', dvKey, true);
+  var st = d.querySelector('#dvxst'), x0 = 0, y0 = 0; st.addEventListener('touchstart', function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  st.addEventListener('touchend', function (e) { var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && DVW.z == 1) dvGo(dx < 0 ? 1 : -1); }, { passive: true });
+  dvRender(); return DVW.tok;
+}
+function dvSet(items, keep) { if (!DVW.on) return; var cur = DVW.it[DVW.i]; DVW.it = items || []; var j = cur && keep ? DVW.it.map(function (x) { return x.id || x.u; }).indexOf(cur.id || cur.u) : -1; DVW.i = j >= 0 ? j : 0; if (DVW.it.length > 1 && DVW.gr == 0 && !cur) DVW.gr = 1; dvRender(); }
+function dvRender() {
+  var d = document.getElementById('dvx'); if (!d) return; var n = DVW.it.length;
+  d.querySelector('#dvxttl').textContent = DVW.ttl; d.querySelector('#dvxsub').textContent = DVW.sub;
+  d.classList.toggle('one', n < 2); d.classList.toggle('gr', !!DVW.gr && n > 0);
+  d.querySelector('#dvxgp').innerHTML = DVW.gr && n ? '<div class=dvxgg>' + DVW.it.map(function (it, i) { return dvTile(it, i, 1); }).join('') + '</div>' : '';
+  d.querySelector('#dvxfs').innerHTML = n > 1 ? DVW.it.map(function (it, i) { return dvTile(it, i, 0); }).join('') : '';
+  dvShow();
+}
+function dvShow() {
+  var d = document.getElementById('dvx'); if (!d) return; var n = DVW.it.length, it = DVW.it[DVW.i], st = d.querySelector('#dvxst');
+  d.querySelector('#dvxct').textContent = n ? (DVW.i + 1) + ' / ' + n : '';
+  [].forEach.call(d.querySelectorAll('.dvxt'), function (b) { b.classList.toggle('on', +b.getAttribute('data-i') === DVW.i); });
+  var cur = d.querySelector('#dvxfs .dvxt.on'); if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { } }
+  var dl = d.querySelector('#dvxdl'), op = d.querySelector('#dvxop'), isImg = it && it.k == 'image';
+  d.querySelector('#dvxbzi').style.display = d.querySelector('#dvxbzo').style.display = isImg ? '' : 'none';
+  d.querySelector('#dvxbp').style.display = n > 1 ? '' : 'none'; d.querySelector('#dvxbg').style.display = n > 1 ? '' : 'none';
+  if (!it) { st.innerHTML = '<div class=dvxms>' + (DVW.busy ? '<i class=dvxspin></i>' : ic('dkFolder', 42)) + '<b>' + esc(DVW.busy || DVW.empty) + '</b></div>'; dl.style.display = op.style.display = 'none'; return; }
+  dl.style.display = it.dl || it.priv ? '' : 'none'; op.style.display = it.open ? '' : 'none'; if (it.dl) { dl.href = it.dl; dl.removeAttribute('data-b'); } else dl.removeAttribute('href'); if (it.open) op.href = it.open;
+  d.querySelector('#dvxl').style.visibility = n > 1 ? '' : 'hidden'; d.querySelector('#dvxr').style.visibility = n > 1 ? '' : 'hidden';
+  DVW.z = 1; var tok = DVW.tok, ix = DVW.i;
+  if (it.priv) { st.innerHTML = '<div class=dvxms><i class=dvxspin></i><b>Membuka berkas...</b></div>'; dvPriv(it, ix, tok); return; }
+  if (it.k == 'image') { st.innerHTML = '<div class=dvxim id=dvxim><img id=dvxi src="' + esc(it.full) + '" alt="' + esc(it.n) + '" onclick="dvZoom(0)" onerror="dvImgErr(this)"></div><div class=dvxcap>' + (it.dn ? esc(it.dn) + ' / ' : '') + esc(it.n) + '</div>'; var nx = DVW.it[(DVW.i + 1) % n]; if (nx && nx.k == 'image' && n > 1) { var im = new Image(); im.src = nx.full; } return; }
+  if (it.fr) { st.innerHTML = '<iframe class=dvxfr src="' + esc(it.pv) + '" allow="autoplay; fullscreen" allowfullscreen title="' + esc(it.n) + '"></iframe><div class=dvxhint>Tidak tampil? <a href="' + esc(it.open || it.pv) + '" target=_blank rel=noopener>Buka di tab baru</a>' + (it.k == 'folder' ? '' : ' atau gunakan tombol unduh') + '.</div>'; return; }
+  st.innerHTML = '<div class=dvxms>' + ic('dkLink', 42) + '<b>' + esc(it.n) + '</b><span>Tautan eksternal tidak dapat ditampilkan di sini.</span><a class=dvxgo href="' + esc(it.open) + '" target=_blank rel=noopener>' + ic('dkExt', 16) + ' Buka tautan</a></div>';
+}
+function dvPriv(it, ix, tok) {
+  var done = function (r) { if (tok !== DVW.tok || ix !== DVW.i) return; var st = document.getElementById('dvxst'); if (!st) return; var dl = document.getElementById('dvxdl'); dl.href = r.url; dl.setAttribute('download', r.n || it.n); dl.style.display = ''; dl.setAttribute('data-b', 1);
+    if (/^image\//.test(r.m)) st.innerHTML = '<div class=dvxim id=dvxim><img id=dvxi src="' + r.url + '" alt="' + esc(it.n) + '" onclick="dvZoom(0)"></div><div class=dvxcap>' + esc(it.n) + '</div>';
+    else if (r.m == 'application/pdf') st.innerHTML = '<iframe class=dvxfr src="' + r.url + '" title="' + esc(it.n) + '"></iframe>';
+    else if (/^text\/plain/.test(r.m)) { fetch(r.url).then(function (x) { return x.text(); }).then(function (t) { if (tok === DVW.tok && ix === DVW.i) st.innerHTML = '<pre class=dvxtx>' + esc(t.slice(0, 60000)) + '</pre>'; }); }
+    else st.innerHTML = '<div class=dvxms>' + ic('file', 42) + '<b>' + esc(it.n) + '</b><span>Berkas ini bertipe ' + esc((DVK[it.k] || DVK.file)[0]) + ' dan tidak dapat dipratinjau di dalam aplikasi. Unduh untuk membukanya.</span><a class=dvxgo href="' + r.url + '" download="' + esc(r.n || it.n) + '">' + ic('download', 16) + ' Unduh berkas</a></div>'; };
+  var c = DVW.urls[it.ent + '|' + it.id]; if (c) return done(c);
+  if (!DVW.ld) return;
+  DVW.ld(it).then(function (r) { DVW.urls[it.ent + '|' + it.id] = r; done(r); }).catch(function (e) { if (tok !== DVW.tok || ix !== DVW.i) return; var st = document.getElementById('dvxst'); if (st) st.innerHTML = '<div class=dvxms>' + ic('alert', 42) + '<b>Berkas tidak dapat dibuka</b><span>' + esc((e && e.message) || e || '') + '</span></div>'; });
+}
+function dvImgErr(im) { var it = DVW.it[DVW.i]; if (!it) return; if (!im.getAttribute('data-f') && it.full2) { im.setAttribute('data-f', 1); im.src = it.full2; return; } var p = im.parentNode; if (p) p.innerHTML = '<div class=dvxms>' + ic('dkImg', 42) + '<b>Foto tidak dapat dimuat</b><span>Periksa koneksi internet atau pengaturan berbagi berkas di Google Drive.</span><a class=dvxgo href="' + esc(it.open || '#') + '" target=_blank rel=noopener>' + ic('dkExt', 16) + ' Buka di Drive</a></div>'; }
+function dvGo(d, abs) { var n = DVW.it.length; if (!n) return; DVW.i = abs ? d : (DVW.i + d + n) % n; if (abs && DVW.gr) { DVW.gr = 0; var e = document.getElementById('dvx'); if (e) e.classList.remove('gr'); } dvShow(); }
+function dvGrid() { var e = document.getElementById('dvx'); if (!e || DVW.it.length < 2) return; DVW.gr = DVW.gr ? 0 : 1; dvStop(); e.classList.toggle('gr', !!DVW.gr); if (DVW.gr) { var d = e.querySelector('#dvxgp'); d.innerHTML = '<div class=dvxgg>' + DVW.it.map(function (it, i) { return dvTile(it, i, 1); }).join('') + '</div>'; } }
+function dvZoom(d) { var it = DVW.it[DVW.i]; if (!it || it.k != 'image') return; var S = [1, 1.5, 2, 3, 4], i = S.indexOf(DVW.z); if (i < 0) i = 0; i = d == 0 ? (i == 0 ? 2 : 0) : Math.max(0, Math.min(S.length - 1, i + d)); DVW.z = S[i]; var im = document.getElementById('dvxi'), bx = document.getElementById('dvxim'); if (!im) return; bx.classList.toggle('zm', DVW.z > 1); im.style.width = DVW.z > 1 ? (DVW.z * 100) + '%' : ''; }
+function dvPlay() { var b = document.getElementById('dvxbp'); if (!b) return; if (DVW.tm) { dvStop(); return; } if (DVW.it.length < 2) return; if (DVW.gr) dvGrid(); b.innerHTML = ic('dkPause', 18); b.classList.add('on'); DVW.tm = setInterval(function () { dvGo(1); }, 3500); }
+function dvStop() { if (DVW.tm) { clearInterval(DVW.tm); DVW.tm = 0; } var b = document.getElementById('dvxbp'); if (b) { b.innerHTML = ic('play', 18); b.classList.remove('on'); } }
+function dvKey(e) {
+  if (!DVW.on) return; var k = e.key; if (k == 'Escape') { dvClose(); e.preventDefault(); e.stopPropagation(); return; }
+  if (k == 'ArrowRight') { dvGo(1); e.preventDefault(); } else if (k == 'ArrowLeft') { dvGo(-1); e.preventDefault(); } else if (k == ' ') { dvPlay(); e.preventDefault(); } else if (k == 'g' || k == 'G') dvGrid(); else if (k == '+' || k == '=') dvZoom(1); else if (k == '-') dvZoom(-1);
+}
+function dvCopy() { if (!DVW.lk) return; var t = DVW.lk, done = function () { toast('Link disalin'); }; try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, function () { dkmCopy2(t); done(); }); return; } } catch (e) { } dkmCopy2(t); done(); }
+function dvZip() { if (DVW.zp) DVW.zp(); }
+function dvClose(quiet) { dvStop(); document.removeEventListener('keydown', dvKey, true); var d = document.getElementById('dvx'); if (d) d.parentNode.removeChild(d); if (DVW.on) { try { document.body.style.overflow = DVW.ov || ''; } catch (e) { } } DVW.on = 0; DVW.tok++; if (!quiet) { DVW.ld = null; DVW.zp = null; DVW.lk = ''; } }
+
+/* ============================ HUMAS > DOKUMENTASI KEGIATAN ============================ */
+var DKM = { list: [], today: '', q: '', fy: '', fm: '', view: 'card', ed: null, cmp: true };
+try { DKM.cmp = localStorage.getItem('cerdas_dkc') != '0'; } catch (e) { }
+try { var _dv = localStorage.getItem('cerdas_dkv'); if (_dv == 'tab' || _dv == 'card') DKM.view = _dv; } catch (e) { }
+var DKP = [['#0ea5e9', '#38bdf8'], ['#8b5cf6', '#a78bfa'], ['#10b981', '#34d399'], ['#f59e0b', '#fbbf24'], ['#ec4899', '#f472b6'], ['#14b8a6', '#2dd4bf'], ['#f97316', '#fb923c'], ['#6366f1', '#818cf8']];
+function dkmW() { return document.getElementById('dkw'); }
+function dkmCol(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return DKP[h % DKP.length]; }
+function dkmIsImg(f) { return lmKind(f.n, f.m) == 'image'; }
+function dkmLid(l) { var m = /drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/|folders\/|open\?id=)([\w-]{10,})/.exec(String(l || '')); return m ? m[1] : ''; }
+function dkmById(id) { return DKM.list.filter(function (x) { return x.id == id; })[0]; }
+function dkmInit() {
+  var w = dkmW(); if (!w) return; DKM.ed = null; w.innerHTML = '<p class=hmld>Memuat...</p>';
+  api('dkmList', U.nik, PW).then(function (r) { DKM.list = (r && r.list) || []; DKM.today = (r && r.today) || ''; dkmView(); }).catch(function (e) { w.innerHTML = '<div class=box>Gagal memuat: ' + esc((e && e.message) || e) + '</div>'; });
+}
+function dkmReload() { return api('dkmList', U.nik, PW).then(function (r) { DKM.list = (r && r.list) || []; DKM.today = (r && r.today) || ''; if (dkmW() && !DKM.ed) dkmView(); }); }
+function dkmView() {
+  var w = dkmW(); if (!w) return; var L = DKM.list, now = (DKM.today || '').slice(0, 7), foto = 0, bln = 0, lk = 0;
+  L.forEach(function (r) { foto += r.files.length; if (r.tgl.slice(0, 7) == now) bln++; if (r.link || r.fid) lk++; });
+  var yrs = {}; L.forEach(function (r) { yrs[r.tgl.slice(0, 4)] = 1; });
+  var ys = Object.keys(yrs).sort().reverse(), ms = HMBL.map(function (m, i) { return '<option value="' + ('0' + (i + 1)).slice(-2) + '"' + (DKM.fm == ('0' + (i + 1)).slice(-2) ? ' selected' : '') + '>' + m + '</option>'; }).join('');
+  var h = hmHead('dkImg', 'Dokumentasi Kegiatan', 'Daftar link foto dan dokumen kegiatan di Google Drive. Unggah langsung dari sini \u2014 folder Drive dibuat otomatis per kegiatan, bulan, dan tanggal \u2014 lalu lihat semua foto di galeri.',
+    can('hmd', 'a') ? '<button type=button class=hmpb onclick="dkmNew()">' + ic('plus', 15) + ' Tambah Dokumentasi</button>' : '');
+  var st = '<div class=sxr><div class=sxg>' + sxCard({ ac: '#0ea5e9', ic: 'dkImg', n: L.length, l: 'Kegiatan Terdokumentasi', sub: 'tersimpan', w: 100 })
+    + sxCard({ ac: '#8b5cf6', ic: 'file', n: foto, l: 'Foto & Berkas Diunggah', sub: 'tersimpan di Drive', w: 100 })
+    + sxCard({ ac: '#f59e0b', ic: 'calendar', n: bln, l: 'Kegiatan Bulan Ini', sub: 'tanggal bulan berjalan', w: L.length ? bln * 100 / L.length : 0 })
+    + sxCard({ ac: '#10b981', ic: 'dkLink', n: lk, l: 'Memiliki Link Drive', sub: 'siap dibuka', w: L.length ? lk * 100 / L.length : 0 }) + '</div></div>';
+  w.innerHTML = h + st + '<div class=dkxtb><label class=dkxsr>' + ic('search', 16) + '<input id=dkq type=search placeholder="Cari nama kegiatan atau keterangan..." value="' + esc(DKM.q) + '" oninput="dkmQ(this.value)"></label>'
+    + '<select id=dkfy onchange="dkmF()" aria-label="Tahun"><option value="">Semua tahun</option>' + ys.map(function (y) { return '<option' + (DKM.fy == y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>'
+    + '<select id=dkfm onchange="dkmF()" aria-label="Bulan"><option value="">Semua bulan</option>' + ms + '</select>'
+    + '<div class=dkxvw><button type=button class="' + (DKM.view == 'card' ? 'on' : '') + '" onclick="dkmVw(\'card\')" title="Tampilan kartu">' + ic('grid', 16) + '<span>Kartu</span></button><button type=button class="' + (DKM.view == 'tab' ? 'on' : '') + '" onclick="dkmVw(\'tab\')" title="Tampilan tabel">' + ic('table', 16) + '<span>Tabel</span></button></div></div><div id=dkls></div>';
+  dkmList();
+}
+function dkmVw(v) { DKM.view = v; try { localStorage.setItem('cerdas_dkv', v); } catch (e) { } var b = document.querySelectorAll('.dkxvw button'); [].forEach.call(b, function (x, i) { x.classList.toggle('on', ['card', 'tab'][i] == v); }); dkmList(); }
+function dkmF() { var a = document.getElementById('dkfy'), b = document.getElementById('dkfm'); DKM.fy = a ? a.value : ''; DKM.fm = b ? b.value : ''; dkmList(); }
+var dkmQT = 0; function dkmQ(v) { DKM.q = v; clearTimeout(dkmQT); dkmQT = setTimeout(dkmList, 120); }
+function dkmFiltered() { var q = DKM.q.toLowerCase().trim(); return DKM.list.filter(function (r) { return (!DKM.fy || r.tgl.slice(0, 4) == DKM.fy) && (!DKM.fm || r.tgl.slice(5, 7) == DKM.fm) && (!q || (r.n + ' ' + r.desc).toLowerCase().indexOf(q) >= 0); }); }
+function dkmMos(r) {
+  var im = r.files.filter(dkmIsImg), c = dkmCol(r.n);
+  if (!im.length) return '<div class=dkxph style="background:linear-gradient(135deg,' + c[0] + ',' + c[1] + ')">' + ic(r.files.length ? 'file' : 'dkFolder', 40) + '<span>' + (r.files.length ? r.files.length + ' berkas' : (r.fid || r.link ? 'Folder Drive' : 'Belum ada foto')) + '</span></div>';
+  var n = Math.min(im.length, 4), more = r.files.length - n;
+  return '<div class="dkxmo n' + n + '">' + im.slice(0, n).map(function (f, i) { return '<span style="background-image:url(\'' + esc(dvTh(f.id, i == 0 && n > 1 ? 560 : 360)) + '\')">' + (i == n - 1 && more > 0 ? '<i>+' + more + '</i>' : '') + '</span>'; }).join('') + '</div>';
+}
+function dkmAct(r, cls) {
+  var lk = r.link || (r.fid ? 'https://drive.google.com/drive/folders/' + r.fid : '');
+  return '<button type=button class=dkxo onclick="dkmOpen(\'' + r.id + '\')">' + ic('eye', 14) + ' Lihat</button>' + (lk ? '<a class="dkxo o" href="' + esc(lk) + '" target=_blank rel=noopener>' + ic('dkExt', 14) + ' Link</a><button type=button class="dkxo o dkxi" title="Salin link kegiatan ini" onclick="dkmCopy(\'' + r.id + '\')">' + ic('dkCopy', 14) + '</button>' : '')
+    + (r.files.length || r.fid ? '<button type=button class="dkxo o dkxi" title="Unduh semua berkas (ZIP)" onclick="dkmZip(\'' + r.id + '\')">' + ic('dkZip', 14) + '</button>' : '')
+    + '<span class=dkxsp></span><button type=button class="dkxo o dkxi" title="Ubah" onclick="dkmEdit(\'' + r.id + '\')">' + ic('edit', 14) + '</button><button type=button class="dkxo d dkxi" title="Hapus" onclick="dkmDel(\'' + r.id + '\')">' + ic('trash', 14) + '</button>';
+}
+function dkmList() {
+  var e = document.getElementById('dkls'); if (!e) return; var L = dkmFiltered();
+  if (!L.length) { e.innerHTML = hmEmpty('dkImg', DKM.list.length ? 'Tidak ada dokumentasi pada filter ini' : 'Belum ada dokumentasi kegiatan', DKM.list.length ? 'Ubah kata kunci, tahun, atau bulan.' : 'Tekan "Tambah Dokumentasi" untuk mengunggah foto kegiatan atau menyimpan link folder Drive.'); return; }
+  if (DKM.view == 'tab') {
+    e.innerHTML = '<div class=dkxtbl><div class="dkxr hd"><span>No</span><span>Nama Kegiatan</span><span>Deskripsi / Keterangan</span><span>Tanggal</span><span>Link Dokumentasi</span><span>Aksi</span></div>' + L.map(function (r, i) {
+      var lk = r.link ? '<a href="' + esc(r.link) + '" target=_blank rel=noopener title="' + esc(r.link) + '">' + ic('dkLink', 13) + ' ' + esc(r.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 46)) + '</a>' : '<em>\u2014</em>';
+      return '<div class=dkxr><span class=dkxn data-l="No">' + (i + 1) + '</span><span class=dkxnm data-l="Kegiatan"><b>' + esc(r.n) + '</b>' + (r.files.length ? '<small>' + ic('dkImg', 12) + ' ' + r.files.length + ' berkas diunggah</small>' : '') + '</span><span data-l="Keterangan" class=dkxdc>' + (r.desc ? esc(r.desc) : '<em>\u2014</em>') + '</span><span data-l="Tanggal" class=dkxdt>' + esc(hmShort(r.tgl)) + '</span><span data-l="Link" class=dkxlk>' + lk + '</span><span class=dkxac>' + dkmAct(r) + '</span></div>';
+    }).join('') + '</div>'; return;
+  }
+  e.innerHTML = '<div class=dkxgr>' + L.map(function (r) {
+    var c = dkmCol(r.n); return '<article class=dkxc style="--dc:' + c[0] + '"><div class=dkxcv role=button tabindex=0 onclick="dkmOpen(\'' + r.id + '\')" title="Buka galeri">' + dkmMos(r) + '<span class=dkxcnt>' + ic('dkImg', 13) + ' ' + r.files.length + '</span></div>'
+      + '<div class=dkxcb><span class=dkxdt2>' + ic('calendar', 13) + ' ' + esc(hmLong(r.tgl)) + '</span><h4>' + esc(r.n) + '</h4>' + (r.desc ? '<p>' + esc(r.desc) + '</p>' : '<p class=dkxno>Tanpa keterangan</p>')
+      + '<div class=dkxmt>' + (r.fid ? '<span>' + ic('dkFolder', 12) + ' Folder Drive</span>' : '') + (r.link ? '<span>' + ic('dkLink', 12) + ' Ada link</span>' : '') + (r.oleh ? '<span>' + ic('user', 12) + ' ' + esc(r.oleh) + '</span>' : '') + '</div>'
+      + '<div class=dkxac>' + dkmAct(r) + '</div></div></article>';
+  }).join('') + '</div>';
+}
+function dkmCopy(id) {
+  var r = dkmById(id), lk = r && (r.link || (r.fid ? 'https://drive.google.com/drive/folders/' + r.fid : '')); if (!r || !lk) return; var done = function () { toast('Link disalin'); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(lk).then(done, function () { dkmCopy2(lk); done(); }); return; } } catch (e) { }
+  dkmCopy2(lk); done();
+}
+function dkmCopy2(t) { var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) { } document.body.removeChild(a); }
+function dkmSn(r, id) { var x = (r.sf || []).filter(function (z) { return z.id == id; })[0]; return x ? x.n : ''; }
+function dkmOpen(id, i) {
+  var r = dkmById(id); if (!r) return; var items = r.files.map(function (f) { return dvItem(Object.assign({}, f, { dn: dkmSn(r, f.d) })); }), fid = r.fid || dkmLid(r.link), sub = hmLong(r.tgl) + (r.desc ? ' \u2022 ' + r.desc.slice(0, 90) : '');
+  if (!items.length && !fid) {
+    if (r.link) { var it = dvItem({ u: r.link, n: r.n }); if (it.ext) { window.open(r.link, '_blank', 'noopener'); return; } dvOpen([it], 0, { title: r.n, sub: sub }); return; }
+    toast('Belum ada foto atau link pada kegiatan ini'); return;
+  }
+  var tok = dvOpen(items, i || 0, { title: r.n, sub: sub, link: r.link || (fid ? 'https://drive.google.com/drive/folders/' + fid : ''), zip: function () { dkmZip(r.id); }, grid: items.length > 1, empty: 'Folder ini belum berisi foto.', busy: !items.length && fid ? 'Memuat isi folder Drive...' : '' });
+  if (!fid) return;
+  api('dkmFolderFiles', U.nik, PW, fid).then(function (x) {
+    if (DVW.tok !== tok || !DVW.on) return; DVW.busy = '';
+    if (x && x.ok) { var have = {}; DVW.it.forEach(function (z) { if (z.id) have[z.id] = 1; }); var add = (x.files || []).filter(function (f) { return f.id && !have[f.id]; }).map(function (f) { return dvItem(f); }); dvSet(DVW.it.concat(add), true); }
+    else if (!DVW.it.length) dvSet([dvItem({ fold: fid, n: r.n })], false); else dvShow();
+  }).catch(function () { if (DVW.tok !== tok || !DVW.on) return; DVW.busy = ''; if (!DVW.it.length) dvSet([dvItem({ fold: fid, n: r.n })], false); });
+}
+/* ---------- unduh ZIP seluruh berkas satu kegiatan ---------- */
+function dkmZip(id) {
+  var r = dkmById(id); if (!r) return; var fid = r.fid || dkmLid(r.link), st = { stop: 0, bad: [] };
+  var o = modal('<h3 class=dkxmh>' + ic('dkZip', 22) + ' Unduh ZIP</h3><p class=dkxzt id=dkzt>Menyiapkan daftar berkas...</p><div class=dkxzb><i id=dkzbar style="width:4%"></i></div><div class=mb id=dkzmb><button type=button class=o id=dkzc>Batal</button></div>', 'dlg'); o.classList.add('dkxzov');
+  var T = function (t, p) { var a = o.querySelector('#dkzt'); if (a) a.textContent = t; var b = o.querySelector('#dkzbar'); if (b && p != null) b.style.width = Math.max(4, p) + '%'; };
+  o.querySelector('#dkzc').onclick = function () { st.stop = 1; mclose(o); };
+  var base = r.files.map(function (f) { return { id: f.id, n: f.n, m: f.m, dn: dkmSn(r, f.d) }; }), out = [];
+  (fid ? api('dkmFolderFiles', U.nik, PW, fid).catch(function () { return null; }) : Promise.resolve(null)).then(function (x) {
+    var have = {}; base.forEach(function (f) { have[f.id] = 1; }); if (x && x.ok) (x.files || []).forEach(function (f) { if (f.id && !have[f.id]) { have[f.id] = 1; base.push({ id: f.id, n: f.n, m: f.m, dn: f.dn || '' }); } });
+    if (st.stop) return; if (!base.length) { mclose(o); toast('Tidak ada berkas untuk diunduh pada kegiatan ini'); st.stop = 1; return; }
+    var tot = base.length, done = 0, k = 0, used = {}; T('Mengunduh 0 / ' + tot + ' berkas...', 4);
+    return new Promise(function (res) {
+      var run = function () { if (st.stop) return res(); if (k >= tot) { if (done >= tot) res(); return; } var f = base[k++];
+        api('dkmFileGet', U.nik, PW, f.id).then(function (x) { var bin = atob(x.b), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          var nm = String(f.n || x.n || 'berkas').replace(/[\\\/:*?"<>|]/g, '-'), pre = f.dn ? String(f.dn).replace(/[\\\/:*?"<>|]/g, '-') + '/' : '', pth = pre + nm, c = 1, dot = nm.lastIndexOf('.');
+          while (used[pth.toLowerCase()]) { c++; pth = pre + (dot > 0 ? nm.slice(0, dot) + ' (' + c + ')' + nm.slice(dot) : nm + ' (' + c + ')'); } used[pth.toLowerCase()] = 1; out.push({ n: pth, d: u }); })
+          .catch(function (e) { st.bad.push(f.n + ' \u2014 ' + ((e && e.message) || e)); }).then(function () { done++; T('Mengunduh ' + done + ' / ' + tot + ' berkas...', Math.round(done * 96 / tot)); run(); }); };
+      run(); if (tot > 1) run(); });
+  }).then(function () {
+    if (st.stop) return; if (!out.length) throw new Error('Tidak ada berkas yang dapat diunduh');
+    T('Menyusun file ZIP...', 98); var blob = new Blob([zipDocx(out)], { type: 'application/zip' }), nm = 'Dokumentasi - ' + String(r.n).replace(/[\\\/:*?"<>|]/g, '-').slice(0, 80) + ' - ' + r.tgl + '.zip', a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(function () { try { URL.revokeObjectURL(a.href); document.body.removeChild(a); } catch (e) { } }, 4000);
+    if (!st.bad.length) { mclose(o); toast('ZIP diunduh (' + out.length + ' berkas)'); return; }
+    T(out.length + ' berkas dimasukkan ke ZIP. ' + st.bad.length + ' berkas dilewati:', 100); var mb = o.querySelector('#dkzmb'); o.querySelector('.mdl').insertAdjacentHTML('beforeend', '<ul class=dkxzl>' + st.bad.slice(0, 12).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'); mb.innerHTML = '<button type=button onclick="mclose(this)">Tutup</button>';
+  }).catch(function (e) { if (st.stop) return; mclose(o); alert((e && e.message) || e); });
+}
+/* ---------- editor ---------- */
+function dkmNew() { DKM.ed = { id: '', n: '', desc: '', tgl: DKM.today || hmNowS(), link: '', fid: '', fp: '', url: '', sf: [], tgt: '', files: [], pend: [], nf: [], del: [], busy: 0 }; dkmEdModal(); }
+function dkmEdit(id) { var r = dkmById(id); if (!r) return; DKM.ed = { id: r.id, n: r.n, desc: r.desc, tgl: r.tgl, link: r.link, fid: r.fid, fp: r.fp, url: r.fid ? 'https://drive.google.com/drive/folders/' + r.fid : '', sf: (r.sf || []).map(function (x) { return { id: x.id, n: x.n }; }), tgt: '', files: r.files.map(function (f) { return { id: f.id, n: f.n, m: f.m, d: f.d || '' }; }), pend: [], nf: [], del: [], busy: 0 }; dkmEdModal(); }
+function dkmPath(n, t) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ''); n = (n || '').trim() || '[Nama Kegiatan]'; return 'Dokumentasi Humas / ' + n + ' / ' + (m ? m[2] + ' ' + HMBL[+m[2] - 1] + ' ' + m[1] : '[Bulan]') + ' / ' + (m ? t : '[Tanggal]') + ' / ' + n; }
+function dkmEdModal() {
+  var e = DKM.ed; if (!e) return;
+  var o = modal('<h3 class=dkxmh>' + ic('dkImg', 22) + ' ' + (e.id ? 'Ubah Dokumentasi' : 'Tambah Dokumentasi Kegiatan') + '</h3><div class=dkxfm>'
+    + '<label class=dkxf2>Nama kegiatan <b>*</b><input id=dkn type=text maxlength=120 placeholder="mis. Kunjungan Industri ke PT Maju Jaya" value="' + esc(e.n) + '" oninput="dkmFp()"></label>'
+    + '<label class=dkxf1>Tanggal upload / kegiatan <b>*</b><input id=dkt type=date value="' + esc(e.tgl) + '" onchange="dkmFp()"></label>'
+    + '<label class=dkxf3>Deskripsi / keterangan<textarea id=dkd rows=3 maxlength=800 placeholder="Ringkasan kegiatan, lokasi, peserta, atau catatan lain...">' + esc(e.desc) + '</textarea></label>'
+    + '<label class=dkxf3>Link dokumentasi (opsional)<div class=dkxlr><input id=dkl type=url maxlength=500 placeholder="https://drive.google.com/drive/folders/..." value="' + esc(e.link) + '"><button type=button class="dkxo o" onclick="dkmCopyF()" title="Salin link kegiatan ini">' + ic('dkCopy', 14) + ' Salin Link</button></div><small>Tempel link folder / foto Google Drive yang sudah ada, atau biarkan kosong \u2014 link folder terisi otomatis saat Anda mengunggah foto di bawah.</small></label>'
+    + '<div class=dkxf3><label class=dkxsw><input type=checkbox id=dkcmp' + (DKM.cmp ? ' checked' : '') + ' onchange="dkmCmp(this.checked)"><span class=dkxswt></span><span class=dkxswx><b>Kecilkan / kompres foto otomatis</b><small id=dkcmpt></small></span></label></div>'
+    + '<div class=dkxf3><div class=dkxdz id=dkdz ondragover="event.preventDefault();this.classList.add(\'ov\')" ondragleave="this.classList.remove(\'ov\')" ondrop="event.preventDefault();this.classList.remove(\'ov\');dkmAdd(event.dataTransfer.files)">' + ic('dkUp', 30) + '<b>Unggah foto atau dokumen langsung</b><span>Tarik &amp; lepas banyak file sekaligus, atau</span><label class=dkxpk><input type=file id=dkfi multiple accept="image/*,video/mp4,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onchange="dkmAdd(this.files);this.value=\'\'">Pilih File</label><small>Foto, video, PDF, Word, Excel, PowerPoint. Maks. \u00B128 MB per file.</small></div></div>'
+    + '<div class=dkxf3 id=dkfo></div><div class=dkxf3 id=dkxfl></div></div><div class=mb><button type=button class=o onclick="dkmCancel(this)">Batal</button><button type=button id=dksv onclick="dkmSave(this)">' + ic('check', 16) + ' Simpan</button></div>', 'wide');
+  o.classList.add('dkxov'); dkmCmp(DKM.cmp, 1); dkmFo(); dkmFl(); var n = o.querySelector('#dkn'); if (n && !e.id) setTimeout(function () { try { n.focus(); } catch (x) { } }, 80);
+}
+function dkmRd() { var e = DKM.ed; if (!e) return; var g = function (id) { var x = document.getElementById(id); return x ? x.value : ''; }; e.n = g('dkn'); e.tgl = g('dkt'); e.desc = g('dkd'); e.link = g('dkl'); }
+function dkmFp() { var e = DKM.ed; if (!e) return; dkmRd(); var p = document.getElementById('dkxpath'); if (p) p.textContent = dkmPath(e.n, e.tgl); }
+function dkmCmp(v, quiet) { DKM.cmp = !!v; if (!quiet) { try { localStorage.setItem('cerdas_dkc', v ? '1' : '0'); } catch (e) { } } var t = document.getElementById('dkcmpt'); if (t) t.textContent = v ? 'Aktif: sisi terpanjang foto maks. 1920 px, JPEG 86% \u2014 unggah lebih cepat dan hemat penyimpanan Drive.' : 'Nonaktif: foto diunggah dalam ukuran asli (kualitas penuh), unggahan lebih lama dan memakan ruang Drive.'; }
+function dkmCopyF() { var e = DKM.ed; if (!e) return; dkmRd(); var t = e.link.trim() || (e.fid ? e.url : ''); if (!t) { toast('Belum ada link. Buat folder atau isi link terlebih dahulu'); return; } dkmCopy2(t); toast('Link disalin'); }
+function dkmFo() {
+  var e = DKM.ed, d = document.getElementById('dkfo'); if (!d || !e) return;
+  if (!e.fid) { d.innerHTML = '<div class=dkxfd>' + ic('dkFolder', 20) + '<div><b>Folder Drive otomatis</b><span id=dkxpath>' + esc(dkmPath(e.n, e.tgl)) + '</span><small>Setelah folder dibuat, Anda dapat menambahkan folder baru di dalamnya (mis. Sesi Pagi, Lomba, Penutupan).</small></div><button type=button class="dkxo o" onclick="dkmMk(this)">' + ic('plus', 14) + ' Buat Folder Sekarang</button></div>'; return; }
+  var ch = [{ id: '', n: 'Folder utama' }].concat(e.sf).map(function (x) { return '<button type=button class="dkxsc' + (e.tgt == x.id ? ' on' : '') + '" onclick="dkmTgt(\'' + x.id + '\')">' + ic('dkFolder', 13) + ' ' + esc(x.n) + '</button>'; }).join('');
+  d.innerHTML = '<div class=dkxfd>' + ic('dkFolder', 20) + '<div><b>Folder Drive</b><span>' + esc(e.fp || 'Folder dokumentasi') + '</span></div><a class=dkxo href="' + esc(e.url) + '" target=_blank rel=noopener>' + ic('dkExt', 14) + ' Buka Folder</a></div>'
+    + '<div class=dkxsub><div class=dkxsubh><b>' + ic('plus', 13) + ' Folder baru di dalam folder ini</b><small>Kelompokkan foto ke beberapa folder, lalu pilih tujuan unggah di bawah.</small></div>'
+    + '<div class=dkxsubr><input id=dksn type=text maxlength=80 placeholder="Nama folder baru, mis. Sesi Pagi" onkeydown="if(event.key==\'Enter\'){event.preventDefault();dkmSubAdd(document.getElementById(\'dksb\'))}"><button type=button class=dkxo id=dksb onclick="dkmSubAdd(this)">' + ic('plus', 14) + ' Buat Folder</button></div>'
+    + '<div class=dkxsubt>Unggah ke:</div><div class=dkxsubc>' + ch + '</div></div>';
+}
+function dkmTgt(id) { var e = DKM.ed; if (!e) return; e.tgt = id; dkmFo(); }
+function dkmSubAdd(b) {
+  var e = DKM.ed; if (!e || !e.fid) return; var i = document.getElementById('dksn'), n = i ? i.value.trim() : ''; if (!n) { toast('Isi nama folder baru'); if (i) i.focus(); return; }
+  if (b) b.disabled = true; api('dkmSubFolder', U.nik, PW, e.fid, n).then(function (r) { if (DKM.ed !== e) return; if (!e.sf.some(function (x) { return x.id == r.id; })) e.sf.push({ id: r.id, n: r.n }); e.tgt = r.id; dkmFo(); dkmFl(); toast('Folder "' + r.n + '" dibuat'); }).catch(function (x) { if (b) b.disabled = false; alert((x && x.message) || x); });
+}
+function dkmMk(b) {
+  var e = DKM.ed; if (!e) return; dkmRd(); if (!e.n.trim()) { toast('Isi nama kegiatan terlebih dahulu'); return; } if (!e.tgl) { toast('Pilih tanggal terlebih dahulu'); return; }
+  b.disabled = true; api('dkmFolder', U.nik, PW, e.n, e.tgl).then(function (r) { if (DKM.ed !== e) return; e.fid = r.id; e.fp = r.path; e.url = r.url; if (!e.link.trim()) { e.link = r.url; var l = document.getElementById('dkl'); if (l) l.value = r.url; } dkmFo(); toast('Folder dibuat di Google Drive'); }).catch(function (x) { b.disabled = false; alert((x && x.message) || x); });
+}
+function dkmAdd(fl) {
+  var e = DKM.ed; if (!e || !fl) return; var ok = 0, bad = [];
+  [].forEach.call(fl, function (f) { if (!/\.(png|jpe?g|webp|gif|heic|pdf|docx?|xlsx?|pptx?|mp4|mov|webm)$/i.test(f.name)) { bad.push(f.name); return; } if (f.size > 80e6) { bad.push(f.name + ' (terlalu besar)'); return; } e.pend.push({ f: f, st: 'wait', tgt: e.tgt || '', pv: /^image\//.test(f.type) ? URL.createObjectURL(f) : '' }); ok++; });
+  if (bad.length) alert('Beberapa file dilewati (format tidak didukung / terlalu besar):\n' + bad.slice(0, 8).join('\n')); dkmFl();
+}
+function dkmFl() {
+  var e = DKM.ed, d = document.getElementById('dkxfl'); if (!d || !e) return; var n = e.files.length + e.pend.length;
+  if (!n) { d.innerHTML = ''; return; }
+  d.innerHTML = '<div class=dkxfh><b>' + ic('dkImg', 15) + ' ' + n + ' berkas</b><span>' + (e.pend.length ? e.pend.length + ' menunggu diunggah saat Simpan' : 'tersimpan') + '</span></div><div class=dkxfg>'
+    + e.files.map(function (f, i) { var im = dkmIsImg(f); return '<div class=dkxfi><span class=dkxft style="' + (im ? 'background-image:url(\'' + esc(dvTh(f.id, 200)) + '\')' : '') + '">' + (im ? '' : esc((DVK[lmKind(f.n, f.m)] || DVK.file)[0])) + '</span><small title="' + esc(f.n) + '">' + (f.d ? '<b>' + esc(dkmSn(e, f.d)) + '</b> ' : '') + esc(f.n) + '</small><a class=dkxdl href="' + esc('https://drive.google.com/uc?export=download&id=' + f.id) + '" target=_blank rel=noopener download title="Unduh">' + ic('download', 12) + '</a><button type=button title="Hapus" onclick="dkmRmF(' + i + ')">' + ic('dkX', 13) + '</button></div>'; }).join('')
+    + e.pend.map(function (p, i) { return '<div class="dkxfi ' + p.st + '"><span class=dkxft style="' + (p.pv ? 'background-image:url(\'' + p.pv + '\')' : '') + '">' + (p.pv ? '' : esc(String(p.f.name.split('.').pop()).toUpperCase().slice(0, 4))) + '</span><small title="' + esc(p.f.name) + '">' + (p.tgt ? '<b>' + esc(dkmSn(e, p.tgt)) + '</b> ' : '') + esc(p.f.name) + '</small>' + (p.st == 'up' ? '<i class=dkxsp2></i>' : p.st == 'err' ? '<em title="' + esc(p.er || '') + '">Gagal</em>' : p.st == 'ok' ? '<em class=ok>\u2713</em>' : '<button type=button title="Batalkan" onclick="dkmRmP(' + i + ')">' + ic('dkX', 13) + '</button>') + '</div>'; }).join('') + '</div>';
+}
+function dkmRmF(i) { var e = DKM.ed; if (!e || !e.files[i]) return; var f = e.files.splice(i, 1)[0]; if (e.nf.indexOf(f.id) >= 0) { e.nf.splice(e.nf.indexOf(f.id), 1); api('dkmFileDel', U.nik, PW, f.id).catch(function () { }); } else e.del.push(f.id); dkmFl(); }
+function dkmRmP(i) { var e = DKM.ed; if (!e || e.busy || !e.pend[i]) return; var p = e.pend.splice(i, 1)[0]; if (p.pv) try { URL.revokeObjectURL(p.pv); } catch (x) { } dkmFl(); }
+function dkmCancel(b) { var e = DKM.ed; if (e && e.busy) return; if (e) { e.nf.forEach(function (id) { api('dkmFileDel', U.nik, PW, id).catch(function () { }); }); e.pend.forEach(function (p) { if (p.pv) try { URL.revokeObjectURL(p.pv); } catch (x) { } }); } DKM.ed = null; mclose(b); }
+/* kecilkan foto: sisi terpanjang <= 1920 px, JPEG 0.86 (HEIC / gagal dibaca -> kirim apa adanya) */
+function dkmShrink(f) {
+  return new Promise(function (res) {
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 700 * 1024 && f.type != 'image/png') return res(f);
+    var u = URL.createObjectURL(f), im = new Image(); im.onload = function () {
+      try { var m = 1920, s = Math.min(1, m / Math.max(im.width, im.height)); if (s == 1 && f.size < 1.6e6) { URL.revokeObjectURL(u); return res(f); } var c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { URL.revokeObjectURL(u); if (!b || b.size >= f.size) return res(f); b.name = f.name.replace(/\.[^.]+$/, '') + '.jpg'; res(b); }, 'image/jpeg', 0.86); } catch (x) { URL.revokeObjectURL(u); res(f); } };
+    im.onerror = function () { URL.revokeObjectURL(u); res(f); }; im.src = u;
+  });
+}
+function dkmUp(e, p) {
+  p.st = 'up'; dkmFl();
+  var cmp = DKM.cmp ? dkmShrink(p.f) : Promise.resolve(p.f);
+  return cmp.then(function (b) { var nm = b.name || p.f.name, mime = b.type || p.f.type || 'application/octet-stream'; if (b.size > 28e6) throw new Error('Ukuran file ' + (b.size / 1048576).toFixed(1).replace('.', ',') + ' MB melebihi batas 28 MB' + (DKM.cmp ? '' : ' \u2014 aktifkan "Kecilkan foto otomatis"')); return lmB64(b).then(function (x) { return api('dkmUpload', U.nik, PW, p.tgt || e.fid, nm, mime, x); }); })
+    .then(function (r) { p.st = 'ok'; e.files.push({ id: r.id, n: r.n, m: r.m || p.f.type, d: p.tgt || '' }); e.nf.push(r.id); }).catch(function (x) { p.st = 'err'; p.er = (x && x.message) || String(x); });
+}
+function dkmSave(btn) {
+  var e = DKM.ed; if (!e || e.busy) return; dkmRd(); var n = e.n.trim(), l = e.link.trim();
+  if (!n) { toast('Nama kegiatan wajib diisi'); var a = document.getElementById('dkn'); if (a) a.focus(); return; } if (!e.tgl) { toast('Pilih tanggal'); return; } if (l && !/^https?:\/\/\S+$/i.test(l)) { toast('Link harus diawali http:// atau https://'); return; }
+  e.busy = 1; btn.disabled = true; var lab = btn.innerHTML, setB = function (t) { btn.innerHTML = t; };
+  var fail = function (m) { e.busy = 0; btn.disabled = false; btn.innerHTML = lab; alert(m); };
+  var needF = e.pend.some(function (p) { return p.st != 'ok'; });
+  var folder = (needF && !e.fid) ? (setB('Membuat folder Drive...'), api('dkmFolder', U.nik, PW, n, e.tgl).then(function (r) { e.fid = r.id; e.fp = r.path; e.url = r.url; })) : Promise.resolve();
+  folder.then(function () {
+    var q = e.pend.filter(function (p) { return p.st != 'ok'; }), tot = q.length, done = 0, k = 0; q.forEach(function (p) { p.st = 'wait'; });
+    if (!tot) return;
+    return new Promise(function (res) { var run = function () { if (k >= tot) { if (done >= tot) res(); return; } var p = q[k++]; dkmUp(e, p).then(function () { done++; setB('Mengunggah ' + done + ' / ' + tot + '...'); run(); }); }; setB('Mengunggah 0 / ' + tot + '...'); run(); if (tot > 1) run(); });
+  }).then(function () {
+    var bad = e.pend.filter(function (p) { return p.st == 'err'; }); e.pend = e.pend.filter(function (p) { return p.st != 'ok'; }); dkmFl();
+    if (bad.length) throw new Error(bad.length + ' file gagal diunggah (' + (bad[0].er || '') + '). Tekan Simpan lagi untuk mencoba ulang, atau batalkan file yang bermasalah.');
+    var link = l || (e.fid ? 'https://drive.google.com/drive/folders/' + e.fid : ''); setB('Menyimpan...');
+    return api('dkmSave', U.nik, PW, { id: e.id, n: n, desc: e.desc.trim(), tgl: e.tgl, link: link, fid: e.fid, fp: e.fp, sf: e.sf, files: e.files.map(function (f) { return { id: f.id, n: f.n, m: f.m, d: f.d || '' }; }) });
+  }).then(function () { var dl = e.del.slice(); dl.forEach(function (id) { api('dkmFileDel', U.nik, PW, id).catch(function () { }); }); DKM.ed = null; mclose(btn); toast(e.id ? 'Dokumentasi diperbarui' : 'Dokumentasi disimpan'); return dkmReload(); })
+    .catch(function (x) { fail((x && x.message) || String(x)); });
+}
+function dkmDel(id) {
+  var r = dkmById(id); if (!r) return;
+  var o = modal('<div class="mi warn">' + ic('alert', 26) + '</div><p class=mt>Hapus dokumentasi <b>' + esc(r.n) + '</b> dari daftar?' + (r.fid ? '<br><small>Foto di folder Drive tetap tersimpan kecuali Anda memilih menghapus folder juga (masuk Sampah Drive 30 hari).</small>' : '') + '</p><div class="mb dkxdb"><button class=o type=button onclick="mclose(this)">Batal</button><button class=d type=button id=dkd1>Hapus dari Daftar</button>' + (r.fid ? '<button class=d type=button id=dkd2>Hapus + Folder Drive</button>' : '') + '</div>', 'dlg');
+  var go = function (tr) { return function () { mclose(o); api('dkmDel', U.nik, PW, id, tr ? 1 : 0).then(function () { DKM.list = DKM.list.filter(function (x) { return x.id != id; }); if (dkmW() && !DKM.ed) dkmView(); toast('Dokumentasi dihapus'); }).catch(function (x) { alert((x && x.message) || x); }); }; };
+  o.querySelector('#dkd1').onclick = go(0); var b2 = o.querySelector('#dkd2'); if (b2) b2.onclick = go(1);
+}
+(function () {
+  var st = document.createElement('style'); st.id = 'p74a'; st.textContent = [
+    '.dkw{max-width:1280px}',
+    '.dkxtb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}',
+    '.dkxsr{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid rgba(var(--mr),.2);border-radius:14px;padding:0 12px;min-height:44px}.dkxsr svg{color:var(--m);flex:none}.dkxsr input{border:0!important;box-shadow:none!important;margin:0!important;background:transparent!important;flex:1;min-width:0}',
+    '.dkxtb select{width:auto;margin:0;min-height:44px;border-radius:14px;border:1.5px solid rgba(var(--mr),.2);background:#fff;padding:0 12px;font-weight:600;color:#4a3a3d}',
+    '.dkxvw{display:flex;background:#fff;border:1.5px solid rgba(var(--mr),.2);border-radius:14px;overflow:hidden}.dkxvw button{width:auto;margin:0;border:0!important;border-radius:0!important;background:transparent!important;color:#6b5a5d!important;box-shadow:none!important;padding:0 14px;min-height:41px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px}.dkxvw button.on{background:var(--m)!important;color:#fff!important}',
+    '.dkxgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}',
+    '.dkxc{display:flex;flex-direction:column;background:#fff;border:1px solid rgba(var(--mr),.16);border-radius:20px;overflow:hidden;box-shadow:0 6px 20px rgba(40,10,16,.07);transition:transform .18s,box-shadow .18s;border-top:4px solid var(--dc,var(--m))}.dkxc:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(40,10,16,.14)}',
+    '.dkxcv{position:relative;height:190px;cursor:pointer;background:#e5e7eb;overflow:hidden}',
+    '.dkxmo{display:grid;gap:2px;height:100%}.dkxmo span{position:relative;background-size:cover;background-position:center;background-color:#d1d5db}.dkxmo span i{position:absolute;inset:0;display:grid;place-items:center;background:rgba(15,23,42,.58);color:#fff;font-style:normal;font-weight:800;font-size:22px}',
+    '.dkxmo.n1{grid-template-columns:1fr}.dkxmo.n2{grid-template-columns:1fr 1fr}.dkxmo.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.dkxmo.n3 span:first-child{grid-row:1/3}.dkxmo.n4{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr 1fr}.dkxmo.n4 span:first-child{grid-row:1/4}',
+    '.dkxph{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font-weight:700;font-size:13px}.dkxph svg{opacity:.9}',
+    '.dkxcnt{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:5px;background:rgba(15,23,42,.72);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}',
+    '.dkxcb{display:flex;flex-direction:column;gap:8px;padding:14px 16px 14px;flex:1}.dkxcb h4{margin:0;font-size:16.5px;line-height:1.3;color:#2b1d20;word-break:break-word}',
+    '.dkxdt2{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--dc,var(--m))}',
+    '.dkxcb p{margin:0;font-size:13px;line-height:1.5;color:#5b4b4e;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.dkxcb p.dkxno{color:#9a8b8e;font-style:italic;text-align:left}',
+    '.dkxmt{display:flex;gap:6px;flex-wrap:wrap}.dkxmt span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#5b4b4e;background:var(--mt);border-radius:99px;padding:3px 9px}',
+    '.dkxac{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:4px}.dkxsp{flex:1}',
+    '.dkxo{width:auto;margin:0;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:11px;font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer;background:var(--m);color:#fff;border:1.5px solid var(--m)}.dkxo.o{background:#fff;color:var(--m);border-color:rgba(var(--mr),.3)}.dkxo.d{background:#fff;color:#b3261e;border-color:#f3c5c1}.dkxo.dkxi{padding:8px 10px}',
+    '.dkxtbl{background:#fff;border:1px solid rgba(var(--mr),.16);border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(40,10,16,.06)}',
+    '.dkxr{display:grid;grid-template-columns:44px minmax(160px,1.3fr) minmax(180px,1.6fr) 118px minmax(170px,1.2fr) minmax(190px,auto);gap:10px;align-items:center;padding:12px 16px;border-top:1px solid rgba(var(--mr),.1);font-size:13px;color:#3a2a2d}',
+    '.dkxr.hd{background:linear-gradient(120deg,var(--m),var(--m2));color:#fff;font-weight:800;font-size:12px;letter-spacing:.3px;border-top:0}.dkxr:not(.hd):hover{background:var(--mt)}',
+    '.dkxn{color:#8a7a7d;font-weight:700}.dkxnm b{display:block;font-size:14px;color:#2b1d20}.dkxnm small{display:inline-flex;align-items:center;gap:4px;color:#6b7280;margin-top:2px}.dkxdc{color:#5b4b4e;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}',
+    '.dkxdt{font-weight:700;color:var(--m)}.dkxlk a{display:inline-flex;align-items:center;gap:5px;color:#1d4ed8;text-decoration:none;word-break:break-all;font-weight:600}.dkxlk a:hover{text-decoration:underline}.dkxr em{color:#a89a9d}',
+    '.dkxr .dkxac{margin:0;padding:0;justify-content:flex-end}',
+    '.dkxfm{display:grid;grid-template-columns:2fr 1fr;gap:12px 14px;margin:4px 0 6px}.dkxfm label:not(.dkxpk){display:block;font-size:12.5px;font-weight:700;color:#4a3a3d}.dkxfm label:not(.dkxpk)>input,.dkxfm label:not(.dkxpk)>textarea,.dkxfm label:not(.dkxpk)>select{display:block;margin-top:5px!important}.dkxfm label:not(.dkxpk)>small{display:block;margin-top:5px}.dkxfm .dkxpk>input{display:none!important}.dkxfm label b{color:#b3261e}.dkxfm input,.dkxfm textarea{margin:0;width:100%}.dkxfm small{font-weight:500;color:#7b6a6d;line-height:1.4}.dkxf3{grid-column:1/-1}',
+    '.dkxmh{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:var(--m)}',
+    '.dkxdz{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:20px 14px;border:2px dashed rgba(var(--mr),.35);border-radius:18px;background:var(--mt);color:#5b4b4e;transition:background .15s,border-color .15s}.dkxdz.ov{background:rgba(var(--mr),.14);border-color:var(--m)}.dkxdz svg{color:var(--m)}.dkxdz b{color:#2b1d20;font-size:14px}.dkxdz span,.dkxdz small{font-size:12px;font-weight:500}',
+    '.dkxfm .dkxpk{color:#fff!important}.dkxpk{display:inline-flex;align-items:center;gap:6px;background:var(--m);color:#fff;border-radius:12px;padding:9px 18px;font-weight:700;cursor:pointer;margin:2px 0}.dkxpk input{display:none}',
+    '.dkxfd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid rgba(var(--mr),.2);border-radius:14px;padding:10px 12px}.dkxfd>svg{color:#ca8a04;flex:none}.dkxfd>div{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}.dkxfd b{font-size:13px;color:#2b1d20}.dkxfd span{font-size:12px;color:#6b5a5d;word-break:break-word}',
+    '.dkxfh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#6b5a5d;margin-bottom:6px}.dkxfh b{display:inline-flex;align-items:center;gap:6px;color:#2b1d20}',
+    '.dkxfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:calc(34*var(--vh));overflow:auto;padding:2px}',
+    '.dkxfi{position:relative;display:flex;flex-direction:column;gap:3px;border:1px solid rgba(var(--mr),.18);border-radius:12px;padding:4px;background:#fff}.dkxfi.err{border-color:#f3c5c1;background:#fff5f4}.dkxfi.up{opacity:.75}',
+    '.dkxft{height:70px;border-radius:9px;background:#e5e7eb center/cover no-repeat;display:grid;place-items:center;font-size:11px;font-weight:800;color:#475569}.dkxfi small{font-size:10.5px;color:#4a3a3d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}',
+    '.dkxfi button{position:absolute;top:6px;right:6px;width:22px;height:22px;margin:0;padding:0;border-radius:99px;display:grid;place-items:center;background:rgba(15,23,42,.72)!important;color:#fff!important;border:0!important;box-shadow:none!important}',
+    '.dkxfi em{position:absolute;top:6px;right:6px;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;background:#b3261e;border-radius:99px;padding:2px 7px}.dkxfi em.ok{background:#16a34a}',
+    '.dkxsp2{position:absolute;top:8px;right:8px;width:16px;height:16px;border:2.5px solid #fff;border-top-color:var(--m);border-radius:50%;background:rgba(15,23,42,.5);animation:dkxrot .8s linear infinite}@keyframes dkxrot{to{transform:rotate(360deg)}}',
+    '.dkxdb{flex-wrap:wrap}',
+    '.dkxlr{display:flex;gap:8px;align-items:center;margin-top:5px}.dkxlr input{flex:1;min-width:0;margin:0!important}.dkxlr .dkxo{flex:none;white-space:nowrap}',
+    '.dkxfm label.dkxsw{display:flex!important;align-items:center;gap:12px;cursor:pointer;background:var(--mt);border:1.5px solid rgba(var(--mr),.2);border-radius:14px;padding:10px 14px;font-weight:400}.dkxfm label.dkxsw>input{position:absolute;opacity:0;width:0;height:0;margin:0!important}',
+    '.dkxswt{flex:none;width:44px;height:26px;border-radius:99px;background:#cbd5e1;position:relative;transition:background .18s}.dkxswt::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .18s}.dkxsw input:checked+.dkxswt{background:var(--m)}.dkxsw input:checked+.dkxswt::after{transform:translateX(18px)}.dkxsw input:focus-visible+.dkxswt{outline:2px solid var(--m);outline-offset:2px}',
+    '.dkxswx{display:flex;flex-direction:column;gap:2px;min-width:0}.dkxswx b{font-size:13.5px;color:#2b1d20}.dkxswx small{font-size:11.5px;color:#6b5a5d;line-height:1.4}',
+    '.dkxsub{margin-top:8px;border:1px solid rgba(var(--mr),.2);border-radius:14px;padding:10px 12px;background:#fff}.dkxsubh{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.dkxsubh b{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#2b1d20}.dkxsubh small{font-size:11.5px;color:#6b5a5d}',
+    '.dkxsubr{display:flex;gap:8px;align-items:center}.dkxsubr input{flex:1;min-width:0;margin:0!important}.dkxsubr .dkxo{flex:none}.dkxsubt{font-size:12px;font-weight:700;color:#4a3a3d;margin:10px 0 6px}',
+    '.dkxsubc{display:flex;gap:6px;flex-wrap:wrap}.dkxsc{width:auto;margin:0;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:700;background:#fff!important;color:#5b4b4e!important;border:1.5px solid rgba(var(--mr),.22)!important;box-shadow:none!important;cursor:pointer}.dkxsc.on{background:var(--m)!important;color:#fff!important;border-color:var(--m)!important}',
+    '.dkxfd small{display:block;font-size:11.5px;color:#7b6a6d;margin-top:2px}',
+    '.dkxfi small b{color:var(--m)}.dkxfi a.dkxdl{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:99px;display:grid;place-items:center;background:rgba(15,23,42,.72);color:#fff;text-decoration:none}',
+    '.dkxzov{z-index:100100!important}.dkxzt{margin:6px 0 10px;color:#4a3a3d;font-size:13.5px;text-align:center}.dkxzb{height:10px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin:4px 0 14px}.dkxzb i{display:block;height:100%;background:linear-gradient(90deg,var(--m),var(--m2));border-radius:99px;transition:width .25s}.dkxzl{margin:0 0 10px;padding-left:18px;font-size:12px;color:#7a1f1f;text-align:left;max-height:calc(26*var(--vh));overflow:auto}',
+    '.dvx .dvxbc span{display:inline}.dvxtd{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:9px;background:rgba(15,23,42,.78);color:#fff;display:grid;place-items:center;z-index:2;text-decoration:none}.dvxtd:hover{background:var(--m)}',
+    '@media(max-width:860px){.dkxfm{grid-template-columns:1fr}.dkxf1,.dkxf2{grid-column:1/-1}',
+    '.dkxr.hd{display:none}.dkxr{grid-template-columns:1fr 1fr;gap:6px 12px;padding:14px;align-items:start}.dkxr>span::before{content:attr(data-l);display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:#9a8b8e;font-weight:700;margin-bottom:1px}.dkxr .dkxn{display:none}.dkxr .dkxnm{grid-column:1/-1}.dkxr .dkxnm::before{display:none}.dkxr .dkxdc{grid-column:1/-1}.dkxr .dkxlk{grid-column:1/-1}.dkxr .dkxac{grid-column:1/-1;justify-content:flex-start}.dkxr .dkxac::before{display:none}.dkxvw span{display:none}.dkxtb select{flex:1 1 130px}}',
+    /* ---- penampil ---- */
+    '.dvx{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*var(--vh));z-index:100060;background:#0b0d12;color:#fff;display:flex;flex-direction:column;font-family:inherit}',
+    '.dvxh{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#141821;border-bottom:1px solid rgba(255,255,255,.08);flex:none}',
+    '.dvxhi{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--m),var(--m2));display:grid;place-items:center;flex:none}',
+    '.dvxht{display:flex;flex-direction:column;min-width:0;flex:1}.dvxht b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dvxht small{font-size:11.5px;color:#9aa3b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.dvxct{font-size:12.5px;font-weight:700;color:#cbd5e1;background:rgba(255,255,255,.08);border-radius:99px;padding:4px 12px;flex:none}',
+    '.dvxbs{display:flex;gap:6px;flex:none;align-items:center}',
+    '.dvx .dvxb{width:auto;min-width:38px;height:38px;margin:0;padding:0 10px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.09)!important;color:#fff!important;border:0!important;box-shadow:none!important;font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer}.dvx .dvxb:hover,.dvx .dvxb.on{background:rgba(255,255,255,.22)!important}.dvx .dvxbx{background:rgba(239,68,68,.85)!important}',
+    '.dvxm{position:relative;flex:1;min-height:0;display:flex}',
+    '.dvxst{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}',
+    '.dvxim{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px 56px}.dvxim.zm{overflow:auto;align-items:flex-start;justify-content:flex-start;padding:8px}.dvxim img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5)}.dvxim.zm img{max-width:none;max-height:none;cursor:zoom-out}',
+    '.dvxcap{flex:none;font-size:12px;color:#cbd5e1;padding:4px 14px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.dvxfr{flex:1;width:100%;min-height:0;border:0;background:#fff}.dvxhint{flex:none;font-size:12px;color:#9aa3b2;padding:6px 12px}.dvxhint a{color:#93c5fd}',
+    '.dvxms{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px;max-width:460px;color:#cbd5e1}.dvxms svg{color:#64748b}.dvxms b{color:#fff;font-size:16px;word-break:break-word}.dvxms span{font-size:13px;line-height:1.5}',
+    '.dvxgo{display:inline-flex;align-items:center;gap:6px;background:var(--m);color:#fff;text-decoration:none;border-radius:12px;padding:10px 18px;font-weight:700;font-size:13px}',
+    '.dvxspin{width:34px;height:34px;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:dkxrot .8s linear infinite}',
+    '.dvxtx{flex:1;width:100%;margin:0;overflow:auto;background:#fff;color:#111;padding:16px;font-size:13px;white-space:pre-wrap;text-align:left}',
+    '.dvx .dvxnv{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:46px;height:64px;margin:0;padding:0;border-radius:14px;display:grid;place-items:center;background:rgba(0,0,0,.45)!important;color:#fff!important;border:0!important;box-shadow:none!important}.dvx .dvxnv:hover{background:rgba(255,255,255,.25)!important}.dvxnv.l{left:8px}.dvxnv.r{right:8px}',
+    '.dvx.one .dvxnv{display:none}',
+    '.dvxfs{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#141821;border-top:1px solid rgba(255,255,255,.08)}.dvx.one .dvxfs:empty{display:none}',
+    '.dvx .dvxt{position:relative;flex:none;width:74px;height:56px;margin:0;padding:0;border-radius:9px;overflow:hidden;background:#222a38!important;border:2px solid transparent!important;box-shadow:none!important;display:block;cursor:pointer}.dvx .dvxt.on{border-color:var(--m2,#fff)!important}.dvxt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.dvxtk{position:absolute;left:4px;top:4px;font-size:9px;font-weight:800;color:#fff;border-radius:5px;padding:1px 5px;z-index:1}',
+    '.dvxgp{display:none;position:absolute;inset:0;z-index:4;background:#0b0d12;overflow:auto;padding:14px}.dvx.gr .dvxgp{display:block}',
+    '.dvxgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}.dvx .dvxt.big{width:auto;height:auto;aspect-ratio:4/3;border-radius:12px}.dvxt.big small{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font-size:11px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.dvx.gr .dvxst,.dvx.gr .dvxnv,.dvx.gr .dvxfs,.dvx.gr #dvxbzi,.dvx.gr #dvxbzo,.dvx.gr #dvxdl,.dvx.gr #dvxop{display:none!important}',
+    '@media(max-width:760px){.dvxbg span,.dvx .dvxbc span{display:none}.dvxim{padding:6px}.dvx .dvxnv{width:38px;height:52px}.dvx .dvxb{min-width:34px;height:34px;padding:0 8px}.dvxhi{display:none}.dvxbs{gap:4px}.dvxgg{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.dvx .dvxt{width:62px;height:48px}.dvxct{padding:3px 9px}}'
+  ].join('\n'); document.head.appendChild(st);
+})();
+/* ===== p74b: Tab Tata Usaha > sub-tab "Arsip Berkas" (arb*) — berkas khusus TU atau untuk semua orang, unggah, penampil dokumen ===== */
+(function () {
+  NGD.forEach(function (d) { if (d.k == 'tu' && d.s.indexOf('tub') < 0) d.s.push('tub'); });
+  if (HKAL.indexOf('tub') < 0) HKAL.push('tub');
+  HKP.push([/\barbNew\(/, 'tub', 'a'], [/\barbEdit\(/, 'tub', 'e'], [/\barbDel\(/, 'tub', 'd']);
+  HKRX = new RegExp(HKP.map(function (p) { return p[0].source; }).join('|'));
+  PTT.tub = 'ARSIP BERKAS'; SKM.arw = ['cards'];
+})();
+var _hT74b = hkTabs; hkTabs = function () {
+  var a = _hT74b.apply(this, arguments), by = {}; a.forEach(function (x) { by[x[0]] = x; });
+  if (!by.tub && can('tub', 'v')) { var ids = a.map(function (x) { return x[0]; }), i = ids.indexOf('tuc'); a.splice(i >= 0 ? i + 1 : a.length, 0, ['tub', 'Arsip Berkas', 'dkArc']); }
+  return a; };
+
+var ARB = { list: [], tu: false, kat: [], today: '', q: '', fa: '', fk: '', ed: null };
+function arbW() { return document.getElementById('arw'); }
+function arbById(id) { return ARB.list.filter(function (x) { return x.id == id; })[0]; }
+function arbSz(n) { n = +n || 0; return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n ? n + ' B' : ''; }
+function arbInit() {
+  var w = arbW(); if (!w) return; ARB.ed = null; w.innerHTML = '<p class=hmld>Memuat...</p>';
+  api('tubList', U.nik, PW).then(function (r) { arbSet(r); arbView(); }).catch(function (e) { w.innerHTML = '<div class=box>Gagal memuat: ' + esc((e && e.message) || e) + '</div>'; });
+}
+function arbSet(r) { ARB.list = (r && r.list) || []; ARB.tu = !!(r && r.tu); ARB.kat = (r && r.kat) || []; ARB.today = (r && r.today) || ARB.today; }
+function arbReload() { return api('tubList', U.nik, PW).then(function (r) { arbSet(r); if (arbW() && !ARB.ed) arbView(); }); }
+function arbView() {
+  var w = arbW(); if (!w) return; var L = ARB.list, um = 0, tu = 0, fl = 0, pn = 0, se = 0;
+  L.forEach(function (r) { if (r.akses == 'umum') um++; else tu++; fl += r.files.length; if (r.kat == 'Pengumuman') pn++; if (r.kat == 'Surat Edaran') se++; });
+  var h = tuHead('dkArc', 'Arsip Berkas', ARB.tu ? 'Simpan arsip surat dan dokumen Tata Usaha. Pilih <span style="font-weight:800">Khusus TU</span> untuk arsip internal, atau <span style="font-weight:800">Semua orang</span> untuk pengumuman dan surat edaran yang dapat dibuka seluruh pengguna.' : 'Pengumuman, surat edaran, dan berkas resmi sekolah yang dibagikan oleh Tata Usaha. Klik berkas untuk membukanya.',
+    can('tub', 'a') ? '<button type=button class=tuxp onclick="arbNew()">' + ic('plus', 16) + ' Tambah Berkas</button>' : '');
+  var st = '<div class=sxr><div class=sxg>' + (ARB.tu
+    ? sxCard({ ac: '#0ea5e9', ic: 'dkArc', n: L.length, l: 'Total Berkas', sub: 'tersimpan', w: 100 }) + sxCard({ ac: '#10b981', ic: 'dkGlobe', n: um, l: 'Untuk Semua Orang', sub: 'pengumuman & surat edaran', w: L.length ? um * 100 / L.length : 0 })
+      + sxCard({ ac: '#8b5cf6', ic: 'lock', n: tu, l: 'Khusus TU', sub: 'arsip internal', w: L.length ? tu * 100 / L.length : 0 }) + sxCard({ ac: '#f59e0b', ic: 'file', n: fl, l: 'File Terunggah', sub: 'dokumen & foto', w: 100 })
+    : sxCard({ ac: '#0ea5e9', ic: 'dkArc', n: L.length, l: 'Berkas Tersedia', sub: 'dapat dibuka', w: 100 }) + sxCard({ ac: '#f59e0b', ic: 'bell', n: pn, l: 'Pengumuman', sub: 'kategori', w: L.length ? pn * 100 / L.length : 0 }) + sxCard({ ac: '#8b5cf6', ic: 'file', n: se, l: 'Surat Edaran', sub: 'kategori', w: L.length ? se * 100 / L.length : 0 })) + '</div></div>';
+  var ch = ARB.tu ? [['', 'Semua'], ['umum', 'Untuk Semua Orang'], ['tu', 'Khusus TU']].map(function (x) { return '<button type=button class="tuxch' + (ARB.fa == x[0] ? ' on' : '') + '" onclick="arbFa(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') : '';
+  w.innerHTML = h + st + '<div class=tuxtb><label class=tuxsr>' + ic('search', 16) + '<input id=arq type=search placeholder="Cari nama berkas atau keterangan..." value="' + esc(ARB.q) + '" oninput="arbQ(this.value)"></label>' + (ch ? '<div class=tuxchs>' + ch + '</div>' : '')
+    + '<select id=arkt class=arxsel onchange="arbKt(this.value)" aria-label="Kategori"><option value="">Semua kategori</option>' + ARB.kat.map(function (k) { return '<option' + (ARB.fk == k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div><div id=arls></div>';
+  arbList();
+}
+function arbFa(v) { ARB.fa = v; var b = document.querySelectorAll('.tuxtb .tuxch'); [].forEach.call(b, function (x, i) { x.classList.toggle('on', ['', 'umum', 'tu'][i] == v); }); arbList(); }
+function arbKt(v) { ARB.fk = v; arbList(); }
+var arbQT = 0; function arbQ(v) { ARB.q = v; clearTimeout(arbQT); arbQT = setTimeout(arbList, 120); }
+function arbFile(f, r, i) { var k = lmKind(f.n, f.m), t = DVK[k] || DVK.file; return '<button type=button class=arxfl onclick="arbOpen(\'' + r.id + '\',' + i + ')" title="' + esc(f.n) + '"><i style="background:' + t[1] + '">' + t[0] + '</i><span>' + esc(f.n) + '</span>' + (f.s ? '<small>' + arbSz(f.s) + '</small>' : '') + '</button>'; }
+function arbList() {
+  var e = document.getElementById('arls'); if (!e) return; var q = ARB.q.toLowerCase().trim();
+  var L = ARB.list.filter(function (r) { return (!ARB.fa || r.akses == ARB.fa) && (!ARB.fk || r.kat == ARB.fk) && (!q || (r.n + ' ' + r.desc + ' ' + r.kat).toLowerCase().indexOf(q) >= 0); });
+  if (!L.length) { e.innerHTML = '<div class=tuxem>' + ic('dkArc', 38) + '<b>' + (ARB.list.length ? 'Tidak ada berkas pada filter ini' : 'Belum ada berkas') + '</b><span>' + (ARB.list.length ? 'Ubah kata kunci atau filter.' : (can('tub', 'a') ? 'Tekan "Tambah Berkas" untuk mengunggah arsip atau pengumuman pertama.' : 'Berkas akan tampil di sini setelah diunggah oleh Tata Usaha.')) + '</span></div>'; return; }
+  e.innerHTML = '<div class=arxgr>' + L.map(function (r) {
+    var f0 = r.files[0], k = f0 ? (DVK[lmKind(f0.n, f0.m)] || DVK.file) : DVK.link, pub = r.akses == 'umum', tgt = r.files.length + (r.link ? 1 : 0);
+    return '<article class="arxc' + (pub ? ' pub' : ' pri') + '" style="--ac:' + k[1] + '"><div class=arxic style="background:' + k[1] + '">' + (f0 ? '<b>' + k[0] + '</b>' : ic('dkLink', 26)) + '</div><div class=arxbd>'
+      + '<div class=arxtg>' + (ARB.tu ? '<span class="arxbg ' + (pub ? 'g' : 'p') + '">' + ic(pub ? 'dkGlobe' : 'lock', 12) + ' ' + (pub ? 'Semua orang' : 'Khusus TU') + '</span>' : '') + (r.kat ? '<span class="arxbg k">' + esc(r.kat) + '</span>' : '') + '<span class=arxdt>' + ic('calendar', 12) + ' ' + esc(hmShort(r.tgl)) + '</span></div>'
+      + '<h4>' + esc(r.n) + '</h4>' + (r.desc ? '<p>' + esc(r.desc) + '</p>' : '')
+      + (r.files.length ? '<div class=arxfs>' + r.files.map(function (f, i) { return arbFile(f, r, i); }).join('') + '</div>' : '')
+      + '<div class=arxac>' + (tgt ? '<button type=button class=dkxo onclick="arbOpen(\'' + r.id + '\',0)">' + ic('eye', 14) + ' Lihat Dokumen</button>' : '') + (r.link ? '<a class="dkxo o" href="' + esc(r.link) + '" target=_blank rel=noopener>' + ic('dkExt', 14) + ' Buka Link</a>' : '')
+      + '<span class=dkxsp></span><small class=arxby>' + (r.oleh ? ic('user', 12) + ' ' + esc(r.oleh) : '') + '</small><button type=button class="dkxo o dkxi" title="Ubah" onclick="arbEdit(\'' + r.id + '\')">' + ic('edit', 14) + '</button><button type=button class="dkxo d dkxi" title="Hapus" onclick="arbDel(\'' + r.id + '\')">' + ic('trash', 14) + '</button></div></div></article>';
+  }).join('') + '</div>';
+}
+function arbLoad(it) {
+  return api('tubGet', U.nik, PW, it.ent, it.id).then(function (r) { var bin = atob(r.b), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return { url: URL.createObjectURL(new Blob([u], { type: r.m })), m: r.m || '', n: r.n }; });
+}
+function arbOpen(id, i) {
+  var r = arbById(id); if (!r) return; var items = r.files.map(function (f) { return dvItem(f, { priv: r.akses != 'umum', ent: r.id }); });
+  if (r.link) { var lk = dvItem({ u: r.link, n: r.n + ' (link)' }); if (!lk.ext || !items.length) items.push(lk); }
+  if (!items.length) { toast('Belum ada berkas pada entri ini'); return; }
+  if (items.length == 1 && items[0].ext) { window.open(items[0].open, '_blank', 'noopener'); return; }
+  dvOpen(items, i || 0, { title: r.n, sub: (r.kat ? r.kat + ' \u2022 ' : '') + hmLong(r.tgl), loader: arbLoad });
+}
+/* ---------- editor ---------- */
+function arbNew() { ARB.ed = { id: '', n: '', kat: '', akses: 'tu', tgl: ARB.today || hmNowS(), desc: '', link: '', files: [], pend: [], nf: [], del: [], busy: 0 }; arbEdModal(); }
+function arbEdit(id) { var r = arbById(id); if (!r) return; ARB.ed = { id: r.id, n: r.n, kat: r.kat, akses: r.akses, tgl: r.tgl, desc: r.desc, link: r.link, files: r.files.map(function (f) { return { id: f.id, n: f.n, m: f.m, s: f.s }; }), pend: [], nf: [], del: [], busy: 0 }; arbEdModal(); }
+function arbEdModal() {
+  var e = ARB.ed; if (!e) return;
+  var o = modal('<h3 class=dkxmh>' + ic('dkArc', 22) + ' ' + (e.id ? 'Ubah Berkas' : 'Tambah Berkas') + '</h3><div class=dkxfm>'
+    + '<label class=dkxf2>Nama berkas <b>*</b><input id=arn type=text maxlength=140 placeholder="mis. Surat Edaran Libur Semester Ganjil" value="' + esc(e.n) + '"></label>'
+    + '<label class=dkxf1>Tanggal <b>*</b><input id=art type=date value="' + esc(e.tgl) + '"></label>'
+    + '<label class=dkxf2>Kategori<select id=ark>' + '<option value="">(Tanpa kategori)</option>' + ARB.kat.map(function (k) { return '<option' + (e.kat == k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></label>'
+    + '<div class=dkxf3><span class=arxlb>Siapa yang dapat melihat berkas ini? <b>*</b></span><div class=arxac2 id=arxac2></div></div>'
+    + '<label class=dkxf3>Deskripsi / keterangan<textarea id=ard rows=3 maxlength=800 placeholder="Isi singkat, nomor surat, atau catatan...">' + esc(e.desc) + '</textarea></label>'
+    + '<label class=dkxf3>Link berkas (opsional)<input id=arl type=url maxlength=500 placeholder="https://drive.google.com/file/d/... atau link dokumen lain" value="' + esc(e.link) + '"></label>'
+    + '<div class=dkxf3><div class=dkxdz id=ardz ondragover="event.preventDefault();this.classList.add(\'ov\')" ondragleave="this.classList.remove(\'ov\')" ondrop="event.preventDefault();this.classList.remove(\'ov\');arbAdd(event.dataTransfer.files)">' + ic('dkUp', 30) + '<b>Unggah dokumen</b><span>PDF, Word, Excel, PowerPoint, gambar, atau teks \u2014 tarik &amp; lepas atau</span><label class=dkxpk><input type=file multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.txt,.csv,image/*" onchange="arbAdd(this.files);this.value=\'\'">Pilih File</label><small>Maks. 10 MB per file dan 12 file per berkas.</small></div></div>'
+    + '<div class=dkxf3 id=arfl></div></div><div class=mb><button type=button class=o onclick="arbCancel(this)">Batal</button><button type=button id=arsv onclick="arbSave(this)">' + ic('check', 16) + ' Simpan</button></div>', 'wide');
+  o.classList.add('dkxov'); arbAk(); arbFl(); var n = o.querySelector('#arn'); if (n && !e.id) setTimeout(function () { try { n.focus(); } catch (x) { } }, 80);
+}
+function arbAk() {
+  var e = ARB.ed, d = document.getElementById('arxac2'); if (!d || !e) return;
+  d.innerHTML = [['tu', 'lock', 'Khusus TU', 'Arsip internal. Hanya terlihat oleh staf Tata Usaha.'], ['umum', 'dkGlobe', 'Semua orang', 'Pengumuman / surat edaran. Dapat dilihat seluruh pengguna aplikasi.']].map(function (x) { return '<button type=button class="arxak' + (e.akses == x[0] ? ' on' : '') + '" onclick="arbAkSet(\'' + x[0] + '\')"><span class=arxaki>' + ic(x[1], 20) + '</span><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span><i>' + (e.akses == x[0] ? ic('check', 14) : '') + '</i></button>'; }).join('');
+}
+function arbAkSet(v) { var e = ARB.ed; if (!e) return; e.akses = v; arbAk(); }
+function arbRd() { var e = ARB.ed; if (!e) return; var g = function (id) { var x = document.getElementById(id); return x ? x.value : ''; }; e.n = g('arn'); e.tgl = g('art'); e.kat = g('ark'); e.desc = g('ard'); e.link = g('arl'); }
+function arbAdd(fl) {
+  var e = ARB.ed; if (!e || !fl) return; var bad = [];
+  [].forEach.call(fl, function (f) { if (!/\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|webp|txt|csv)$/i.test(f.name)) { bad.push(f.name + ' (format)'); return; } if (f.size > 10 * 1048576) { bad.push(f.name + ' (> 10 MB)'); return; } if (e.files.length + e.pend.length >= 12) { bad.push(f.name + ' (maks. 12 file)'); return; } e.pend.push({ f: f, st: 'wait' }); });
+  if (bad.length) alert('Beberapa file dilewati:\n' + bad.slice(0, 8).join('\n')); arbFl();
+}
+function arbFl() {
+  var e = ARB.ed, d = document.getElementById('arfl'); if (!d || !e) return; var n = e.files.length + e.pend.length; if (!n) { d.innerHTML = ''; return; }
+  var row = function (nm, sz, k, st, rm) { var t = DVK[k] || DVK.file; return '<div class="arxfr ' + st + '"><i style="background:' + t[1] + '">' + t[0] + '</i><span><b>' + esc(nm) + '</b><small>' + (sz || '') + (st == 'up' ? ' \u2022 mengunggah...' : st == 'err' ? ' \u2022 gagal' : st == 'ok' ? ' \u2022 terunggah' : '') + '</small></span>' + (rm || '') + '</div>'; };
+  d.innerHTML = '<div class=dkxfh><b>' + ic('file', 15) + ' ' + n + ' file</b><span>' + (e.pend.length ? e.pend.length + ' menunggu diunggah saat Simpan' : 'tersimpan') + '</span></div><div class=arxfls>'
+    + e.files.map(function (f, i) { return row(f.n, arbSz(f.s), lmKind(f.n, f.m), '', '<button type=button title="Hapus" onclick="arbRmF(' + i + ')">' + ic('dkX', 13) + '</button>'); }).join('')
+    + e.pend.map(function (p, i) { return row(p.f.name, arbSz(p.f.size), lmKind(p.f.name, p.f.type), p.st, p.st == 'wait' || p.st == 'err' ? '<button type=button title="Batalkan" onclick="arbRmP(' + i + ')">' + ic('dkX', 13) + '</button>' : ''); }).join('') + '</div>';
+}
+function arbRmF(i) { var e = ARB.ed; if (!e || !e.files[i]) return; var f = e.files.splice(i, 1)[0]; if (e.nf.indexOf(f.id) >= 0) { e.nf.splice(e.nf.indexOf(f.id), 1); api('tubFileDel', U.nik, PW, f.id).catch(function () { }); } else e.del.push(f.id); arbFl(); }
+function arbRmP(i) { var e = ARB.ed; if (!e || e.busy) return; e.pend.splice(i, 1); arbFl(); }
+function arbCancel(b) { var e = ARB.ed; if (e && e.busy) return; if (e) e.nf.forEach(function (id) { api('tubFileDel', U.nik, PW, id).catch(function () { }); }); ARB.ed = null; mclose(b); }
+function arbUp(e, p) {
+  p.st = 'up'; arbFl();
+  return dkmShrink(p.f).then(function (b) { var nm = b.name || p.f.name, mime = b.type || p.f.type || 'application/octet-stream'; return lmB64(b).then(function (x) { return api('tubUpload', U.nik, PW, e.akses, nm, mime, x); }); })
+    .then(function (r) { p.st = 'ok'; e.files.push({ id: r.id, n: r.n, m: r.m || p.f.type, s: r.s }); e.nf.push(r.id); }).catch(function (x) { p.st = 'err'; p.er = (x && x.message) || String(x); });
+}
+function arbSave(btn) {
+  var e = ARB.ed; if (!e || e.busy) return; arbRd(); var n = e.n.trim(), l = e.link.trim();
+  if (!n) { toast('Nama berkas wajib diisi'); var a = document.getElementById('arn'); if (a) a.focus(); return; } if (!e.tgl) { toast('Pilih tanggal'); return; } if (l && !/^https?:\/\/\S+$/i.test(l)) { toast('Link harus diawali http:// atau https://'); return; }
+  if (!e.files.length && !e.pend.length && !l) { toast('Unggah minimal satu dokumen atau isi link berkas'); return; }
+  e.busy = 1; btn.disabled = true; var lab = btn.innerHTML, setB = function (t) { btn.innerHTML = t; };
+  var q = e.pend.filter(function (p) { return p.st != 'ok'; }), tot = q.length, done = 0, k = 0; q.forEach(function (p) { p.st = 'wait'; });
+  var up = !tot ? Promise.resolve() : new Promise(function (res) { var run = function () { if (k >= tot) { if (done >= tot) res(); return; } var p = q[k++]; arbUp(e, p).then(function () { done++; setB('Mengunggah ' + done + ' / ' + tot + '...'); run(); }); }; setB('Mengunggah 0 / ' + tot + '...'); run(); if (tot > 1) run(); });
+  up.then(function () {
+    var bad = e.pend.filter(function (p) { return p.st == 'err'; }); e.pend = e.pend.filter(function (p) { return p.st != 'ok'; }); arbFl();
+    if (bad.length) throw new Error(bad.length + ' file gagal diunggah (' + (bad[0].er || '') + '). Tekan Simpan lagi untuk mencoba ulang, atau batalkan file yang bermasalah.');
+    setB('Menyimpan...'); return api('tubSave', U.nik, PW, { id: e.id, n: n, kat: e.kat, akses: e.akses, tgl: e.tgl, desc: e.desc.trim(), link: l, files: e.files.map(function (f) { return { id: f.id, n: f.n, m: f.m, s: f.s }; }) });
+  }).then(function () { e.del.slice().forEach(function (id) { api('tubFileDel', U.nik, PW, id).catch(function () { }); }); ARB.ed = null; mclose(btn); toast(e.id ? 'Berkas diperbarui' : 'Berkas disimpan'); return arbReload(); })
+    .catch(function (x) { e.busy = 0; btn.disabled = false; btn.innerHTML = lab; alert((x && x.message) || String(x)); });
+}
+function arbDel(id) { var r = arbById(id); if (!r) return; ask('Hapus berkas "' + r.n + '"' + (r.files.length ? ' beserta ' + r.files.length + ' file di Drive' : '') + '? File dipindahkan ke Sampah Drive.', 'Iya, Hapus', function () { return api('tubDel', U.nik, PW, id).then(function () { ARB.list = ARB.list.filter(function (x) { return x.id != id; }); if (arbW() && !ARB.ed) arbView(); toast('Berkas dihapus'); }); }, 1, 'Batal'); }
+(function () {
+  var st = document.createElement('style'); st.id = 'p74b'; st.textContent = [
+    '.arw{max-width:1280px}.arxsel{width:auto;margin:0;min-height:44px;border-radius:14px;border:1.5px solid rgba(var(--mr),.2);background:#fff;padding:0 12px;font-weight:600;color:#4a3a3d}',
+    '.arxgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}',
+    '.arxc{display:flex;gap:0;background:#fff;border:1px solid rgba(var(--mr),.16);border-radius:20px;overflow:hidden;box-shadow:0 6px 18px rgba(40,10,16,.07);transition:transform .18s,box-shadow .18s}.arxc:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(40,10,16,.13)}',
+    '.arxic{flex:none;width:68px;display:flex;align-items:flex-start;justify-content:center;padding-top:18px;color:#fff}.arxic b{font-size:13px;letter-spacing:.5px;writing-mode:vertical-rl;transform:rotate(180deg);margin-top:4px}',
+    '.arxbd{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding:14px 16px}.arxbd h4{margin:0;font-size:16px;line-height:1.3;color:#2b1d20;word-break:break-word}.arxbd p{margin:0;font-size:13px;line-height:1.5;color:#5b4b4e;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}',
+    '.arxtg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.arxbg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 10px}.arxbg.g{background:#d1fae5;color:#065f46}.arxbg.p{background:#ede9fe;color:#5b21b6}.arxbg.k{background:var(--mt);color:var(--m)}.arxdt{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#7b6a6d;margin-left:auto}',
+    '.arxfs{display:flex;gap:6px;flex-wrap:wrap}.arx .arxfl,.arxfl{width:auto;max-width:100%;margin:0;display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border-radius:11px;background:#fff!important;color:#2b1d20!important;border:1.5px solid rgba(var(--mr),.2)!important;box-shadow:none!important;font-size:12px;font-weight:600;cursor:pointer}.arxfl:hover{border-color:var(--m)!important;background:var(--mt)!important}.arxfl i{font-style:normal;font-size:10px;font-weight:800;color:#fff;border-radius:8px;padding:5px 7px;flex:none}.arxfl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}.arxfl small{color:#8a7a7d;font-weight:500}',
+    '.arxac{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:2px}.arxby{display:inline-flex;align-items:center;gap:4px;color:#8a7a7d;font-size:11.5px}',
+    '.arxlb{font-size:12.5px;font-weight:700;color:#4a3a3d}.arxlb b{color:#b3261e}.arxac2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}',
+    '.dkxfm .arxak{width:auto;margin:0;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:16px;background:#fff!important;color:#2b1d20!important;border:2px solid rgba(var(--mr),.2)!important;box-shadow:none!important;cursor:pointer}.arxak.on{border-color:var(--m)!important;background:var(--mt)!important}.arxaki{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--mr),.12);color:var(--m);flex:none}.arxak.on .arxaki{background:var(--m);color:#fff}.arxak>span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.arxak b{font-size:14px}.arxak small{font-size:11.5px;color:#6b5a5d;font-weight:500;line-height:1.35}.arxak i{width:22px;color:var(--m)}',
+    '.arxfls{display:flex;flex-direction:column;gap:6px;max-height:calc(30*var(--vh));overflow:auto}.arxfr{display:flex;align-items:center;gap:10px;border:1px solid rgba(var(--mr),.18);border-radius:12px;padding:6px 10px 6px 6px;background:#fff}.arxfr.err{border-color:#f3c5c1;background:#fff5f4}.arxfr.up{opacity:.75}.arxfr i{font-style:normal;font-size:10px;font-weight:800;color:#fff;border-radius:8px;padding:8px 8px;flex:none}.arxfr>span{flex:1;min-width:0;display:flex;flex-direction:column}.arxfr b{font-size:12.5px;color:#2b1d20;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arxfr small{font-size:11px;color:#7b6a6d}.arxfr button{width:26px;height:26px;margin:0;padding:0;border-radius:99px;display:grid;place-items:center;background:#f3f4f6!important;color:#475569!important;border:0!important;box-shadow:none!important}',
+    '@media(max-width:560px){.arxgr{grid-template-columns:1fr}.arxic{width:48px}.arxac2{grid-template-columns:1fr}.arxfl span{max-width:140px}}'
+  ].join('\n'); document.head.appendChild(st);
+})();
 </script>
 </body></html>
