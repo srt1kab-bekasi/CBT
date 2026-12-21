@@ -229,3 +229,8 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - Tab baru **Rekap Anggaran** (`RK.sec='ang'`, `rpKalSecAng`): per semester (Ganjil/Genap) total, per program, per bulan, rincian per kegiatan, lalu total tahun ajaran. Kegiatan masuk semester menurut tanggal mulai; di antara dua semester → Genap (`rkSemOf`).
 - Ekspor (Excel/Word/PDF/Print): Daftar Kegiatan memuat Program, Waktu, PIC (WA), Anggaran; blok `rkAngBlocks` menambah rekap + rincian anggaran per semester dengan baris JUMLAH bergaya header.
 - Awalan: CSS `rkx*`, helper `rk*`, id style `p75a`; tes `ui80_rpjk.js`, `test_srv_rp.js`.
+
+### Sesi 9b — Rekap anggaran di bawah kalender & ekspor
+- Tab **Kalender** kini diakhiri kotak `#rkxrc` (`rkAgBox`): 3 kartu gradasi (Semester Ganjil, Genap, Total Tahun), grafik batang per bulan (Akademik biru / Asrama amber, `rkxch`), dan tabel Bulan → Jumlah Semester → Jumlah Tahun Ajaran (baris jumlah bergaya header). Mobile: kartu menumpuk, kolom Kegiatan/% disembunyikan, awalan "Rp" dibuang agar tabel muat.
+- Ekspor (JPG/PDF/Word/Print = `xdDoc`; Excel = blok tabel): urutan blok **Daftar Kegiatan → Rekap Hari & Minggu Efektif (rekap lain, di atas) → Rekap Anggaran per Bulan/Semester/Tahun (tabel) → Rincian per Semester → Ringkasan Rekapitulasi Anggaran (kartu, batang komposisi, rata-rata, bulan tertinggi)**. Tanda tangan dipindah ke akhir dokumen (`rkAngPush`). Di Excel, blok anggaran ditaruh setelah semua grid bulan.
+- Navigasi 6 tab pada lebar 701–1000px memakai huruf lebih kecil (`.rpnav.n6`) agar tidak meluber.
