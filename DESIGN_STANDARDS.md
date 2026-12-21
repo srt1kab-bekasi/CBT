@@ -209,3 +209,23 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - **Salin link kegiatan**: tombol di kartu/tabel, di penampil (`dvCopy`, header), dan di samping kolom link pada editor (`dkmCopyF`); bila link kosong memakai link folder Drive.
 - **Unduh**: tiap ubin galeri punya tombol unduh langsung (`uc?export=download`); header penampil tetap mengunduh berkas yang sedang dibuka. **Unduh ZIP** (`dkmZip`, tombol di kartu/tabel dan header penampil): daftar berkas = berkas tersimpan + isi folder Drive (termasuk sub-folder), tiap berkas diambil lewat `dkmFileGet` (base64, maks. 24 MB, hanya berkas di bawah Dokumentasi Humas atau folder terdaftar), 2 permintaan paralel dengan progres dan tombol Batal, lalu ZIP disusun di browser memakai `zipDocx` (tanpa kompresi, nama UTF-8, sub-folder menjadi folder di ZIP). Berkas yang gagal/terlalu besar dilewati dan dilaporkan di dialog.
 - Uji: `ui79_dk2.js` (33 pemeriksaan) dan tambahan 15 pemeriksaan pada `test_srv_dk.js`.
+
+## Sesi 9 — JP per Kelas, Kalender Akademik (program, waktu, PIC, anggaran)
+
+**Tabel & baris rekap**
+- Baris rekap paling bawah (`tr.tot`) pada semua tabel `.rptb` memakai gaya header: latar #f8f1f3, huruf kapital kecil marun, garis atas 2px aksen. TANPA gradasi (`#app table.rptb tr.tot>td`).
+
+**JP per Kelas (Data Intrakurikuler)**
+- `rpWk()` selalu menghitung ulang minggu efektif dari `RK.data` (tidak memakai `RK.C` basi).
+- Semua angka dihitung ulang oleh satu fungsi, `rpJpRecalc()` (baris, JUMLAH, kartu ringkasan, lencana kelas), dipanggil dari `oninput`, `onkeyup`, dan `onchange` setiap kolom JP. Nilai dibulatkan, dibatasi 0–40, dan ditulis balik ke kolom saat `change`.
+- Koreksi manual minggu efektif harus ≥ 1; nilai 0 dianggap kosong dan memakai hitungan otomatis. Semester dengan minggu efektif 0 menampilkan peringatan jelas, bukan diam-diam 0.
+- Ganti Tahun Ajaran saat JP belum disimpan meminta konfirmasi.
+
+**Kalender Akademik**
+- Hari Senin–Jumat tanpa kegiatan = hari efektif (KBM tetap) otomatis, putih biasa (`.rkd.ef`). Klik tanggalnya menampilkan "Hari Efektif • KBM tetap" dengan tombol Tambah Kegiatan.
+- Field kegiatan baru (semua opsional, disimpan hanya bila terisi): `pg` (`asr` = Program Asrama; kosong = Akademik), `te`/`ws`/`we` (estimasi waktu HH:MM), `pic`, `pn` (NIK SDM), `wa`, `ag` (anggaran, rupiah bulat). Jenis Libur Nasional / Cuti Bersama menyembunyikan rincian.
+- PIC memakai `datalist` dari Data SDM (`rpSdmList`, hanya Staf Kurikulum/Super Admin). Nomor WhatsApp terisi otomatis dari Data SDM; bila SDM belum punya nomor, nomor yang diketik bisa disimpan ke Data SDM (`rpSdmWaSave`, tidak menimpa nomor yang sudah ada). Kolom `wa` baru juga ada di form Data SDM (GuruDetail).
+- Kalender disimpan terpecah di sel `JSON`, `JSON2`, `JSON3` (maks. 45.000 karakter per sel; batas Sheets 50.000).
+- Tab baru **Rekap Anggaran** (`RK.sec='ang'`, `rpKalSecAng`): per semester (Ganjil/Genap) total, per program, per bulan, rincian per kegiatan, lalu total tahun ajaran. Kegiatan masuk semester menurut tanggal mulai; di antara dua semester → Genap (`rkSemOf`).
+- Ekspor (Excel/Word/PDF/Print): Daftar Kegiatan memuat Program, Waktu, PIC (WA), Anggaran; blok `rkAngBlocks` menambah rekap + rincian anggaran per semester dengan baris JUMLAH bergaya header.
+- Awalan: CSS `rkx*`, helper `rk*`, id style `p75a`; tes `ui80_rpjk.js`, `test_srv_rp.js`.
