@@ -251,3 +251,9 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 - **Warna jenis kegiatan**: bawaan disimpan di `RKWD` (diambil dari `RPJ` saat dimuat). Warna kustom ada di data kalender per tahun ajaran sebagai `wr` ({jenis: '#rrggbb'}), hanya yang berbeda dari bawaan; server (`rpKalSan_`) hanya menerima hex 6 digit & jenis dikenal. `rkWrApply(D)` mengisi warna ke `RPJ` setiap menggambar halaman/ekspor, sehingga kalender, legenda, daftar, rekap, dan dokumen ekspor otomatis memakai warna yang sama.
 - **UI**: tombol "Atur Warna" (legenda kalender + kartu "Warna Kalender" di tab Pengaturan) membuka modal akordeon: palet 24 warna lembut (`RKWP`) + pemilih warna sendiri, tag Bawaan/Diubah, reset per jenis dan "Atur ulang semua ke bawaan". Kalender baru mewarisi warna kalender sebelumnya. Awalan CSS `rkwr*`.
 - Uji: `ui82_warna.js` (44 cek), `test_srv_rp.js` (25 cek).
+
+## Sesi 9e — Kalender Akademik: tanpa badge "SEMUA" + urutan ekspor baru (patch p75a + p78)
+
+- Kegiatan untuk seluruh jenjang **tidak** diberi badge/chip apa pun di tampilan (tanggal kalender, legenda, daftar, modal hari); hanya kegiatan khusus jenjang yang berbadge SD/SMP/SMA. Tooltip tanggal juga hanya menyebut jenjang bila khusus. Di kolom "Jenjang" pada tabel ekspor tetap tertulis "Semua" sebagai data.
+- **Urutan ekspor** (PDF, Word, JPG, Cetak, Excel; disusun ulang oleh pembungkus `rpKalDoc` di p78): (1) kalender Ganjil & Genap → (2) Ringkasan Rekapitulasi Anggaran (kartu + batang) → (3) Daftar Kegiatan **dikelompokkan per bulan** (baris judul bulan bergaya header + jumlah kegiatan, nomor urut berlanjut; `rkKegGroup`) → (4) Rekap Hari & Minggu Efektif → (5) Rekap anggaran per bulan/semester/tahun → (6) Rincian anggaran per semester. Tanda tangan dipindah ke blok tabel paling akhir.
+- Uji: `ui80_rpjk.js` (106 cek), `ui81_jenjang.js` (78 cek).
