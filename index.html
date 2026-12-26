@@ -11281,7 +11281,7 @@ function rpKalDelAll() { ask('Hapus seluruh Kalender Akademik ' + RK.ta + ' bese
 /* --- ekspor kalender --- */
 function rpKalSign() { var T = (RP.cfg && RP.cfg.tampil) || {}; return { role: 'Kepala Sekolah', name: T.kepsek || '...............................', id: T.kepsekNip ? 'NIP. ' + T.kepsekNip : '', dateTxt: (T.kota ? T.kota + ', ' : '') + rpTglL(rpToday()) }; }
 function rpMonthDoc(sm, mo) { var cells = rpMonthCells(sm, mo), D = RK.data.hari, rows = '', i, th = function (d) { var off = D.indexOf(d) < 0; return '<td align=center style="width:14.28%;background:' + (off ? '#9ca3af' : '#3f4a5a') + ';color:#fff;font-size:10px;font-weight:700;padding:3px 0;border:1px solid #fff">' + RPHS[d] + '</td>'; };
-  for (i = 0; i < cells.length; i += 7) rows += '<tr>' + cells.slice(i, i + 7).map(function (c) { if (!c) return '<td style="height:22px;border:1px solid #f1f1f1"></td>'; var st = rpDayStyle(c.x); return '<td align=center style="height:22px;font-size:11px;font-weight:' + (c.x && (c.x.blk || c.x.info) ? 700 : 400) + ';background:' + st.bg + ';color:' + st.fg + ';border:1px solid ' + st.bd + '">' + c.d + rkBdgDoc(c.x) + '</td>'; }).join('') + '</tr>';
+  for (i = 0; i < cells.length; i += 7) rows += '<tr>' + cells.slice(i, i + 7).map(function (c) { if (!c) return '<td style="height:19px;border:1px solid #f1f1f1"></td>'; var st = rpDayStyle(c.x); return '<td align=center style="height:19px;font-size:11px;font-weight:' + (c.x && (c.x.blk || c.x.info) ? 700 : 400) + ';background:' + st.bg + ';color:' + st.fg + ';border:1px solid ' + st.bd + '">' + c.d + rkBdgDoc(c.x) + '</td>'; }).join('') + '</tr>';
   return '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse;table-layout:fixed;font-family:Calibri,Arial,sans-serif"><tr><td colspan=7 align=center style="background:#e8eef7;color:#1f2f4a;font-weight:700;font-size:12px;padding:4px;border:1px solid #fff">' + RPBLN[mo.m - 1] + ' ' + mo.y + ' &nbsp;<span style="font-weight:400;font-size:10px;color:#555">(' + mo.ef + ' hr efektif)</span></td></tr><tr>' + [1, 2, 3, 4, 5, 6, 0].map(th).join('') + '</tr>' + rows + '</table>'; }
 function rpLegendDoc(C) { var used = RPJ.filter(function (j) { return RK.data.ev.some(function (e) { return e.j == j[0]; }); }), sw = function (bg, bd, t) { return '<span style="display:inline-block;margin-right:14px;font-size:10.5px;color:#333"><span style="display:inline-block;width:12px;height:12px;background:' + bg + ';border:1px solid ' + bd + ';vertical-align:middle;margin-right:4px"></span>' + t + '</span>'; };
   return '<div style="margin-top:10px">' + sw('#fff', '#d5d9e0', 'Hari efektif (KBM tetap)') + sw('#f3f4f6', '#e5e7eb', 'Bukan hari belajar') + used.map(function (j) { return sw(rpTint(j[2], .3), j[2], j[1]); }).join('') + rkJLegDoc() + '</div>'; }
@@ -16975,12 +16975,14 @@ function xfDoc(P, W) {
   var AV = Hc - FT - SAFE, pages = [], pg, rem, np = function () { pg = { it: [] }; pages.push(pg); rem = AV - (pages.length == 1 ? Hk : Hr); };
   np();
   U.forEach(function (u, ui) {
-    if (u.t == 'head') { var nx = U[ui + 1], mn = nx ? (nx.t == 'tbl' ? nx.g + nx.hr + (nx.rs[0] || 0) : nx.H) : 0; if (u.H + mn > rem && pg.it.length) np(); pg.it.push(u); rem -= u.H; return; }
+    if (u.t == 'head') { if (B[u.b].pb && pg.it.length) np(); var nx = U[ui + 1], mn = nx ? (nx.t == 'tbl' ? nx.g + nx.hr + (nx.rs[0] || 0) : nx.H) : 0; if (u.H + mn > rem && pg.it.length) np(); pg.it.push(u); rem -= u.H; return; }
     if (u.t == 'html') { if (u.H > rem && pg.it.length) { var lt = pg.it[pg.it.length - 1]; if (lt && lt.t == 'head' && lt.b == u.b) { pg.it.pop(); rem += lt.H; np(); pg.it.push(lt); rem -= lt.H; } else np(); } pg.it.push(u); rem -= u.H; return; }
     if (u.t == 'tbl') {
       var n = u.rs.length, i = 0, started = 0;
       do {
         var hd = started ? Hcn : 0, base = hd + u.g + u.hr;
+        var rw = B[u.b].rows; if (n && i < n && rw[i] && rw[i].mh && i + 1 < n && base + u.rs[i] + u.rs[i + 1] <= rem + 0 === false && base + u.rs[i] <= rem && pg.it.length) { /* header bulan + minimal 1 baris data harus muat bersama; bila tidak, pindah halaman (beserta judul bagian bila baru dimulai) */
+          var lt3 = pg.it[pg.it.length - 1]; if (!started && lt3 && lt3.t == 'head' && lt3.b == u.b) { pg.it.pop(); rem += lt3.H; np(); pg.it.push(lt3); rem -= lt3.H; } else np(); hd = started ? Hcn : 0; base = hd + u.g + u.hr; }
         if (n && base + u.rs[i] > rem && pg.it.length) { var lt2 = pg.it[pg.it.length - 1]; if (!started && lt2 && lt2.t == 'head' && lt2.b == u.b) { /* judul bagian sudah di halaman ini: tabel tetap dimulai di sini */ } else { np(); hd = started ? Hcn : 0; base = hd + u.g + u.hr; } }
         var j = i, sum = 0; while (j < n && (j == i || base + sum + u.rs[j] <= rem)) { sum += u.rs[j]; j++; } if (j < n && j - i > 1 && B[u.b].rows[j - 1] && B[u.b].rows[j - 1].mh) { j--; sum -= u.rs[j]; }
         pg.it.push({ t: 'tbl', b: u.b, from: i, to: j, cont: started, g: u.g, hh: hd + u.g + u.hr + sum }); rem -= hd + u.g + u.hr + sum; i = j; started = 1; if (i < n) np();
@@ -19279,11 +19281,19 @@ function rkMoLines(R) { var l1 = R.n + ' kegiatan' + (R.nk ? ' \u2022 ' + R.nk +
 function rkKegGroup(ev, f, nc) { var rows = [], by = {}, ks = [];
   ev.forEach(function (e, i) { var k = e.a.slice(0, 7); if (!by[k]) { by[k] = []; ks.push(k); } by[k].push([e, i]); }); ks.sort();
   ks.forEach(function (k) { var mi = +k.slice(5) - 1, col = RKMC[mi], dk = rkDk(col, .72), R = rkMoRecap(by[k].map(function (p) { return p[0]; })), L = rkMoLines(R), nm = (RPBLN[mi] + ' ' + k.slice(0, 4)).toUpperCase(),
-      hh = '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse"><tr><td valign=middle width=38% style="background:' + col + ';padding:9px 14px;border-left:8px solid ' + dk + '"><div style="font-size:15px;font-weight:800;color:#ffffff;letter-spacing:.6px">' + esc(nm) + '</div><div style="font-size:10px;color:#ffffff;margin-top:1px">' + 'Semester ' + (rkSemOf(RK.data, by[k][0][0]) ? 'Genap' : 'Ganjil') + '</div></td>'
-        + '<td valign=middle align=right style="background:' + col + ';padding:7px 14px;font-size:10px;line-height:1.5;color:#ffffff">' + L.map(function (s, i) { return i == 0 ? '<b>' + esc(s) + '</b>' : esc(s); }).filter(function (s, i) { return L[i]; }).join('<br>') + '</td></tr></table>',
+      hh = '<table width=100% cellspacing=0 cellpadding=0 style="border-collapse:collapse"><tr><td valign=middle width=38% style="background:' + col + ';padding:6px 14px;border-left:8px solid ' + dk + '"><div style="font-size:15px;font-weight:800;color:#ffffff;letter-spacing:.6px">' + esc(nm) + '</div><div style="font-size:10px;color:#ffffff;margin-top:1px">' + 'Semester ' + (rkSemOf(RK.data, by[k][0][0]) ? 'Genap' : 'Ganjil') + '</div></td>'
+        + '<td valign=middle align=right style="background:' + col + ';padding:5px 14px;font-size:10px;line-height:1.4;color:#ffffff">' + L.map(function (s, i) { return i == 0 ? '<b>' + esc(s) + '</b>' : esc(s); }).filter(function (s, i) { return L[i]; }).join('<br>') + '</td></tr></table>',
       r = [{ v: nm + '\n' + L.filter(Boolean).join('\n'), cs: nc, b: 1, bg: col, fg: '#ffffff', hh: hh, sty: 'padding:0;border:0;border-bottom:3px solid ' + dk + ';' }]; r.mh = 1; rows.push(r);
     by[k].forEach(function (p) { rows.push(f(p[0], p[1])); }); });
   return rows; }
+/* diagram batang anggaran per bulan untuk dokumen (tabel HTML murni agar tampil juga di Word): batang bertumpuk Akademik (biru) + Asrama (oranye) */
+function rkSumChartDoc(C) { var D = RK.data, A = rkAg(D); if (!A.nb) return ''; var off = rkOffI(C), all = []; [0, 1].forEach(function (si) { if (si != off) rkAgMonths(C, A, si).forEach(function (x) { all.push(x); }); }); var mx = all.reduce(function (a, x) { return Math.max(a, x.m.tot); }, 0); if (!mx) return '';
+  var H = 78, F = 'font-family:Calibri,Arial,sans-serif', w = Math.floor(100 / all.length);
+  var cell = function (x) { var t = x.m.tot, ht = t ? Math.max(4, Math.round(t * H / mx)) : 0, ha = t ? Math.round(ht * x.m.akd / t) : 0, hs = ht - ha;
+    return '<td width=' + w + '% align=center valign=bottom style="' + F + ';padding:0 2px"><div style="font-size:8.5px;font-weight:700;color:#444;height:12px">' + (t ? rkRpS(t) : '') + '</div><table cellspacing=0 cellpadding=0 width=70% align=center style="border-collapse:collapse;height:' + H + 'px"><tr><td valign=bottom style="height:' + H + 'px">' + (hs ? '<div style="height:' + hs + 'px;background:#f59e0b;font-size:1px;line-height:1px">&nbsp;</div>' : '') + (ha ? '<div style="height:' + ha + 'px;background:#3b82f6;font-size:1px;line-height:1px">&nbsp;</div>' : '') + (ht ? '' : '<div style="height:1px;background:#d9d9d9;font-size:1px">&nbsp;</div>') + '</td></tr></table></td>'; };
+  var lb = function (x) { return '<td align=center style="' + F + ';font-size:8.5px;color:#555;padding:3px 0 0;border-top:1px solid #bbb">' + esc(x.sb) + '</td>'; };
+  return '<div style="margin-top:12px;' + F + ';font-size:12px;font-weight:700;color:#7a1230">Anggaran per Bulan (estimasi)</div><table width=100% cellspacing=0 cellpadding=0 style="margin-top:4px;border-collapse:collapse;table-layout:fixed"><tr>' + all.map(cell).join('') + '</tr><tr>' + all.map(lb).join('') + '</tr></table>'
+    + '<div style="margin-top:6px;font-size:10.5px;color:#333;' + F + '"><span style="display:inline-block;width:10px;height:10px;background:#3b82f6;vertical-align:middle"></span> Program Akademik &nbsp;&nbsp; <span style="display:inline-block;width:10px;height:10px;background:#f59e0b;vertical-align:middle"></span> Program Asrama &nbsp;\u2022&nbsp; Tertinggi: <b>' + esc(all.reduce(function (a, x) { return x.m.tot > (a ? a.m.tot : 0) ? x : a; }, null).lb) + ' (' + rkRp(mx) + ')</b></div>'; }
 /* kalender semester dipecah per baris bulan agar dapat mengisi sisa halaman (tidak ada ruang kosong) */
 function rkSemParts(sm, si, C, noLeg) { var rows = [], i, ms = sm.months, out = [];
   for (i = 0; i < ms.length; i += 3) rows.push(ms.slice(i, i + 3));
@@ -19295,8 +19305,12 @@ rpKalDoc = function (xls) { var P = _rkDoc2(xls), B = P.blocks, g = function (re
   var used = cal.concat(sum, keg, rec, at, rin), rest = B.filter(function (b) { return used.indexOf(b) < 0; }), nb = cal.concat(sum, keg, rec, at, rin, rest), i;
   nb.forEach(function (b) { if (b.sign) b.sign = null; });
   for (i = nb.length - 1; i >= 0; i--) if (nb[i].cols) { nb[i].sign = rpKalSign(); break; }
-  if (!xls) { var C = rpKalCalc(RK.data); nb.forEach(function (b) { if (/^Kalender Akademik \u2022 Semester/.test(b.banner || '') && b.html != null) { var si = /Genap/.test(b.banner) ? 1 : 0; if (C.sem[si] && C.sem[si].ok) b.html = rkSemParts(C.sem[si], si, C, nb.filter(function (x) { return /^Kalender Akademik \u2022 Semester/.test(x.banner || ''); }).pop() !== b); } }); P.flow = 1; P.foot = ''; }
+  if (!xls) { var C = rpKalCalc(RK.data); nb.forEach(function (b) { if (/^Kalender Akademik \u2022 Semester/.test(b.banner || '') && b.html != null) { var si = /Genap/.test(b.banner) ? 1 : 0; if (C.sem[si] && C.sem[si].ok) b.html = rkSemParts(C.sem[si], si, C, false); } });
+    var kb = nb.filter(function (x) { return /^Kalender Akademik \u2022 Semester/.test(x.banner || ''); }); kb.forEach(function (x, k) { if (k) x.pb = 1; }); var sb = nb.filter(function (x) { return /^Ringkasan Rekapitulasi Anggaran/.test(x.banner || '') && typeof x.html == 'string'; })[0]; if (sb) { sb.pb = 1; sb.html += rkSumChartDoc(C); } else { var nx = nb.filter(function (x) { return !/^Kalender Akademik \u2022 Semester/.test(x.banner || ''); })[0]; if (nx) nx.pb = 1; }
+    P.flow = 1; P.foot = ''; }
   P.blocks = nb; return P; };
+/* legenda ekspor: catatan badge jenjang digabung satu baris dengan legenda warna (hemat tinggi supaya Semester 1 + legenda selalu muat satu halaman) */
+var _rkLg78 = rpLegendDoc; rpLegendDoc = function (C) { return _rkLg78(C).replace('<div style="margin-top:10px">', '<div style="margin-top:6px">').replace('<div style="margin-top:6px;font-size:10px;color:#333">Badge', '<span style="font-size:10px;color:#333;white-space:nowrap">Badge').replace('(tanpa badge = seluruh jenjang)</div>', '(tanpa badge = seluruh jenjang)</span>'); };
 /* ===== p79: Pengajuan Cuti — alur Diajukan → Dalam Proses → Disetujui (berkas resmi dari TU, dapat diunduh pemohon) + Sub tab "Rekap Cuti SDM" (jatah 12 hari/tahun, reset per Tanggal Mulai Tugas) ===== */
 (function () {
   NGD.forEach(function (d) { if (d.k == 'tu' && d.s.indexOf('tur') < 0) { var i = d.s.indexOf('tuc'); d.s.splice(i >= 0 ? i + 1 : d.s.length, 0, 'tur'); } });
@@ -19381,7 +19395,7 @@ function tuzSend(btn) { var f = TUZ.f; if (!f || TUZ.busy) return; TUZ.busy = 1;
     .then(function (rec) { TUZ.busy = 0; mclose(btn); tuRec(rec); toast('Pengajuan cuti disetujui \u2014 berkas resmi dapat diunduh pemohon'); })
     .catch(function (e) { TUZ.busy = 0; btn.disabled = false; btn.innerHTML = lab; dlg((e && e.message) || String(e), 'warn'); }); }
 /* ---------- Sub tab: Rekap Cuti SDM ---------- */
-var TRK = { list: [], kuota: 12, today: '', ed: false, all: false, me: '', q: '', f: 'ada', open: {}, load: 0 };
+var TRK = { list: [], kuota: 12, today: '', ed: false, all: false, me: '', q: '', f: 'ada', open: {}, load: 0, v: '' };
 function trkW() { return document.getElementById('trw'); }
 function turInit() { var w = trkW(); if (!w) return; w.innerHTML = '<p class=hmld>Memuat...</p>';
   api('tuRekap', U.nik, PW).then(function (r) { TRK.list = (r && r.list) || []; TRK.kuota = (r && r.kuota) || 12; TRK.today = (r && r.today) || ''; TRK.ed = !!(r && r.ed); TRK.all = !!(r && r.all); TRK.me = (r && r.me) || ''; if (!TRK.all) TRK.f = 'semua'; turView(); })
@@ -19395,19 +19409,28 @@ function turView() { var w = trkW(); if (!w) return;
   var h = tuHead('chart', 'Rekap Cuti SDM', TRK.all ? 'Siapa saja yang mengajukan cuti, berapa kali (tahunan, sakit, melahirkan), dan kapan. Jatah cuti tahunan ' + TRK.kuota + ' hari per orang direset setiap tahun pada Tanggal Mulai Tugas; cuti sakit &amp; melahirkan tidak dibatasi.' : 'Rekap cuti Anda: jumlah pengajuan, riwayat tanggal, dan sisa jatah cuti tahunan pada periode berjalan.',
     '<button type=button class="o tuxb" onclick="turExp(\'xls\')">' + ic('download', 15) + ' Excel</button><button type=button class="o tuxb" onclick="turExp(\'pdf\')">' + ic('download', 15) + ' PDF</button>');
   var ch = TRK.all ? [['ada', 'Pernah Mengajukan'], ['semua', 'Semua SDM'], ['habis', 'Jatah Habis']].map(function (x) { return '<button type=button class="tuxch' + (TRK.f == x[0] ? ' on' : '') + '" data-tf="' + x[0] + '" onclick="turF(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') : '';
-  w.innerHTML = h + '<div id=trkst></div>' + (TRK.all ? '<div class=tuxtb><label class=tuxsr>' + ic('search', 16) + '<input id=trkq type=search placeholder="Cari nama atau jabatan SDM..." value="' + esc(TRK.q) + '" oninput="turQ(this.value)"></label><div class=tuxchs>' + ch + '</div></div>' : '') + '<div id=trkls></div>';
+  w.innerHTML = h + '<div id=trkst></div>' + (TRK.all ? '<div class=tuxtb><label class=tuxsr>' + ic('search', 16) + '<input id=trkq type=search placeholder="Cari nama atau jabatan SDM..." value="' + esc(TRK.q) + '" oninput="turQ(this.value)"></label><div class=tuxchs>' + ch + '</div><div class=tuxchs>' + [['tabel', 'Tabel'], ['kartu', 'Kartu']].map(function (x) { return '<button type=button class="tuxch' + (turV() == x[0] ? ' on' : '') + '" data-tv="' + x[0] + '" onclick="turVw(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div></div>' : '') + '<div id=trkls></div>';
   trkStats(); turList(); }
+function turV() { return TRK.v || (TRK.all && window.innerWidth >= 900 ? 'tabel' : 'kartu'); }
+function turVw(v) { TRK.v = v; [].forEach.call(document.querySelectorAll('.tuxch[data-tv]'), function (x) { x.classList.toggle('on', x.getAttribute('data-tv') == v); }); turList(); }
 function turF(f) { TRK.f = f; [].forEach.call(document.querySelectorAll('.tuxch[data-tf]'), function (x) { x.classList.toggle('on', x.getAttribute('data-tf') == f); }); turList(); }
 var turQT = 0; function turQ(v) { TRK.q = v; clearTimeout(turQT); turQT = setTimeout(turList, 120); }
 function turFilt() { var q = TRK.q.toLowerCase().trim(); return TRK.list.filter(function (x) { return (TRK.f == 'semua' || (TRK.f == 'ada' ? x.n_all > 0 : (x.n_all > 0 && x.sisa <= 0))) && (!q || (x.n + ' ' + x.j).toLowerCase().indexOf(q) >= 0); }); }
 function turSt(s) { var w = TUWF[s] || TUWF['']; return '<span class=trkb style="color:' + w[1] + ';background:' + w[2] + '">' + w[0] + '</span>'; }
+function turTbl(L) { var e = document.getElementById('trkls');
+  e.innerHTML = '<div class=trkw><table class=trkt><thead><tr><th>No</th><th>Nama SDM</th><th>NIP</th><th>NIK</th><th>Jabatan</th><th>Status Kepegawaian</th><th>Mulai Tugas</th><th class=c>Tahunan</th><th class=c>Sisa</th><th class=c>Sakit</th><th class=c>Melahirkan</th><th class=c>Pengajuan</th>' + (TRK.ed ? '<th></th>' : '') + '</tr></thead><tbody>' + L.map(function (x, i) {
+    var col = x.sisa <= 0 ? '#dc2626' : x.pakai * 100 / x.kuota >= 60 ? '#d97706' : '#059669', c = x.c;
+    return '<tr><td class=c>' + (i + 1) + '</td><td><b>' + esc(x.n) + '</b></td><td>' + esc(x.nip || '-') + '</td><td>' + esc(x.nik) + '</td><td>' + esc(x.j || '-') + '</td><td>' + (x.sk ? '<span class=trkb style="color:#334155;background:#e2e8f0">' + esc(x.sk) + '</span>' : '-') + '</td><td>' + (x.mt ? esc(tuTgl(x.mt)) : '<small>1 Januari</small>') + '</td><td class=c><b style="color:' + col + '">' + x.pakai + '/' + x.kuota + '</b></td><td class=c><b style="color:' + col + '">' + x.sisa + '</b></td><td class=c>' + c.sakit.n + '\u00d7 <small>(' + c.sakit.h + ' hr)</small></td><td class=c>' + c.melahirkan.n + '\u00d7 <small>(' + c.melahirkan.h + ' hr)</small></td><td class=c>' + (x.n_all ? '<button type=button class=trkl onclick="turDet(\'' + esc(x.nik) + '\')">' + x.n_all + '\u00d7 \u2022 riwayat</button>' : '0') + '</td>' + (TRK.ed ? '<td class=c><button type=button class="o trkl" onclick="turMtOpen(\'' + esc(x.nik) + '\')">' + ic('edit', 13) + '</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>'; }
+function turDet(nik) { var x = TRK.list.filter(function (s) { return s.nik == nik; })[0]; if (!x) return;
+  modal('<h3>' + ic('calendar', 18) + ' Riwayat Cuti</h3><p class=mt style="margin:0 0 10px"><b>' + esc(x.n) + '</b>' + (x.j ? ' \u2022 ' + esc(x.j) : '') + (x.sk ? ' \u2022 ' + esc(x.sk) : '') + '</p><p class=mt style="margin:0 0 10px;font-size:12px">NIK ' + esc(x.nik) + (x.nip ? ' \u2022 NIP ' + esc(x.nip) : '') + ' \u2022 periode ' + esc(tuTgl(x.pr.a)) + ' \u2013 ' + esc(tuTgl(x.pr.b)) + '</p><ul class=trkhs>' + x.h.map(function (r) { var c = TUC[r.jenis] || TUC.tahunan; return '<li style="--tc:' + c[0] + '"><i></i><div><b>' + esc(tuRange(r.mulai, r.selesai)) + '</b> \u2022 ' + r.hari + ' hari <span class=trkj style="color:' + c[2] + ';background:' + c[1] + '">' + esc(TUJ[r.jenis] || '') + '</span>' + turSt(r.st) + '<small>Diajukan ' + esc(tuTgl(r.tgl)) + '</small></div></li>'; }).join('') + '</ul><div class=mb><button type=button class=o onclick="mclose(this)">Tutup</button></div>'); }
 function turList() { var e = document.getElementById('trkls'); if (!e) return; var L = turFilt();
+  if (L.length && turV() == 'tabel') return turTbl(L);
   if (!L.length) { e.innerHTML = '<div class=tuxem>' + ic('chart', 38) + '<b>' + (TRK.list.length ? 'Tidak ada SDM pada filter ini' : 'Belum ada data') + '</b><span>' + (TRK.f == 'ada' ? 'Belum ada SDM yang mengajukan cuti. Pilih "Semua SDM" untuk mengatur Tanggal Mulai Tugas.' : 'Ubah kata kunci atau filter.') + '</span></div>'; return; }
   e.innerHTML = '<div class=trkgr>' + L.map(function (x) {
     var pc = Math.min(100, Math.round(x.pakai * 100 / (x.kuota || 12))), col = x.sisa <= 0 ? '#dc2626' : pc >= 60 ? '#d97706' : '#059669', ct = x.c, o = !!TRK.open[x.nik];
     var chip = function (k, lab) { var c = TUC[k], v = ct[k]; return '<span class=trkc style="--tc:' + c[0] + ';--tb:' + c[1] + ';--tt:' + c[2] + '"><b>' + v.n + '\u00d7</b><i>' + lab + '</i><small>' + v.h + ' hari</small></span>'; };
     var hs = x.h.map(function (r) { var c = TUC[r.jenis] || TUC.tahunan, inP = r.jenis == 'tahunan' && r.mulai >= x.pr.a && r.mulai <= x.pr.b; return '<li style="--tc:' + c[0] + '"><i></i><div><b>' + esc(tuRange(r.mulai, r.selesai)) + '</b> \u2022 ' + r.hari + ' hari <span class=trkj style="color:' + c[2] + ';background:' + c[1] + '">' + esc(TUJ[r.jenis] || '') + '</span>' + (inP ? '<span class=trkp>periode ini</span>' : '') + turSt(r.st) + '<small>Diajukan ' + esc(tuTgl(r.tgl)) + '</small></div></li>'; }).join('');
-    return '<article class="trkcd' + (x.n_all ? '' : ' z') + '"><div class=trkh><span class=tuxav>' + esc(tuIni(x.n)) + '</span><div class=tuxcn><b>' + esc(x.n) + '</b><small>' + esc(x.j || '') + (x.n_all ? ' \u2022 ' + x.n_all + ' pengajuan' : ' \u2022 belum pernah cuti') + '</small></div></div>'
+    return '<article class="trkcd' + (x.n_all ? '' : ' z') + '"><div class=trkh><span class=tuxav>' + esc(tuIni(x.n)) + '</span><div class=tuxcn><b>' + esc(x.n) + '</b><small>' + esc(x.j || '') + (x.n_all ? ' \u2022 ' + x.n_all + ' pengajuan' : ' \u2022 belum pernah cuti') + '</small></div></div><div class=trkid><span>NIK <b>' + esc(x.nik) + '</b></span><span>NIP <b>' + esc(x.nip || '-') + '</b></span>' + (x.sk ? '<span class=trksk>' + esc(x.sk) + '</span>' : '') + '</div>'
       + '<div class=trkq><div class=trkqh><span>Cuti tahunan periode ini</span><b style="color:' + col + '">' + x.pakai + ' / ' + x.kuota + ' hari</b></div><div class=trkbar><i style="width:' + pc + '%;background:' + col + '"></i></div><small>Sisa <b style="color:' + col + '">' + x.sisa + ' hari</b> \u2022 ' + esc(tuTgl(x.pr.a)) + ' \u2013 ' + esc(tuTgl(x.pr.b)) + '</small></div>'
       + '<div class=trkcs>' + chip('tahunan', 'Tahunan') + chip('sakit', 'Sakit') + chip('melahirkan', 'Melahirkan') + '</div>'
       + '<div class=trkmt>' + ic('calendar', 14) + '<span>' + (x.mt ? 'Mulai tugas <b>' + esc(tuTgl(x.mt)) + '</b> \u2022 reset tiap ' + esc(tuTgl(x.pr.a).replace(/\s\d{4}$/, '')) : 'Tanggal Mulai Tugas belum diatur \u2022 reset tiap 1 Januari') + '</span>' + (TRK.ed ? '<button type=button class="o" onclick="turMtOpen(\'' + esc(x.nik) + '\')">' + ic('edit', 13) + ' Atur</button>' : '') + '</div>'
@@ -19422,8 +19445,8 @@ function turMtSave(nik, b) { var v = (document.getElementById('trkmt') || {}).va
   api('tuMtSet', U.nik, PW, nik, v).then(function (r) { var x = TRK.list.filter(function (s) { return s.nik == nik; })[0]; if (x) { x.mt = r.mt; x.pr = r.pr; mclose(b); toast('Tanggal Mulai Tugas tersimpan'); turInit(); } else mclose(b); }).catch(function (e) { b.disabled = false; dlg((e && e.message) || String(e), 'warn'); }); }
 function turExp(t) { var L = turFilt(); if (!L.length) return alert('Belum ada data untuk diekspor.');
   var P = { title: 'REKAP CUTI SDM', orient: 'l', blocks: [{ banner: 'Rekap Cuti SDM', sub: 'Per ' + tuTgl(TRK.today) + ' \u2022 jatah cuti tahunan ' + TRK.kuota + ' hari per periode', sm: 1,
-    cols: [{ h: 'No', w: 4, a: 'center' }, { h: 'Nama', w: 17 }, { h: 'Jabatan', w: 12 }, { h: 'Mulai Tugas', w: 9 }, { h: 'Periode Berjalan', w: 15 }, { h: 'Tahunan (hari)', w: 8, a: 'center' }, { h: 'Sisa', w: 5, a: 'center' }, { h: 'Sakit', w: 8, a: 'center' }, { h: 'Melahirkan', w: 8, a: 'center' }, { h: 'Riwayat Pengajuan (mulai \u2013 selesai)', w: 14 }],
-    rows: L.map(function (x, i) { return [i + 1, x.n, x.j || '-', x.mt ? tuTgl(x.mt) : 'belum diatur', tuTgl(x.pr.a) + ' \u2013 ' + tuTgl(x.pr.b), x.pakai + ' / ' + x.kuota, x.sisa, x.c.sakit.n + '\u00d7 (' + x.c.sakit.h + ' hr)', x.c.melahirkan.n + '\u00d7 (' + x.c.melahirkan.h + ' hr)', x.h.length ? x.h.map(function (r) { return (TUJ[r.jenis] || '').replace('Cuti ', '') + ': ' + tuRange(r.mulai, r.selesai); }).join('\n') : '-']; }) }] };
+    cols: [{ h: 'No', w: 3, a: 'center' }, { h: 'Nama', w: 12 }, { h: 'NIP', w: 9, t: 1 }, { h: 'NIK', w: 9, t: 1 }, { h: 'Jabatan', w: 8 }, { h: 'Status Kepegawaian', w: 8 }, { h: 'Mulai Tugas', w: 7 }, { h: 'Periode Berjalan', w: 11 }, { h: 'Tahunan', w: 6, a: 'center' }, { h: 'Sisa', w: 4, a: 'center' }, { h: 'Sakit', w: 6, a: 'center' }, { h: 'Melahirkan', w: 6, a: 'center' }, { h: 'Riwayat Pengajuan', w: 11 }],
+    rows: L.map(function (x, i) { return [i + 1, x.n, x.nip || '-', x.nik, x.j || '-', x.sk || '-', x.mt ? tuTgl(x.mt) : 'belum diatur', tuTgl(x.pr.a) + ' \u2013 ' + tuTgl(x.pr.b), x.pakai + ' / ' + x.kuota, x.sisa, x.c.sakit.n + '\u00d7 (' + x.c.sakit.h + ' hr)', x.c.melahirkan.n + '\u00d7 (' + x.c.melahirkan.h + ' hr)', x.h.length ? x.h.map(function (r) { return (TUJ[r.jenis] || '').replace('Cuti ', '') + ': ' + tuRange(r.mulai, r.selesai); }).join('\n') : '-']; }) }] };
   xdOut(P, t, 'Rekap Cuti SDM'); }
 (function () {
   var st = document.createElement('style'); st.id = 'p79'; st.textContent = [
@@ -19455,9 +19478,97 @@ function turExp(t) { var L = turFilt(); if (!L.length) return alert('Belum ada d
     '.trkhs{list-style:none;margin:0;padding:0 0 0 6px;display:flex;flex-direction:column;gap:9px;border-left:2px solid rgba(var(--mr),.12)}',
     '.trkhs li{display:flex;gap:9px;align-items:flex-start;position:relative}.trkhs li>i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--tc);margin-top:4px;margin-left:-12px;box-shadow:0 0 0 3px #fff}.trkhs li div{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12px;color:#3a2a2d;min-width:0}.trkhs li small{flex-basis:100%;font-size:11px;color:#8a7a7d}',
     '.trkj,.trkb,.trkp{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}.trkp{background:#e0f2fe;color:#075985}',
+    '.trkid{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:#6b5a5d}.trkid span{background:#f6f0f1;border-radius:8px;padding:3px 8px}.trkid b{color:#3a2a2d;font-weight:700}.trkid .trksk{background:#e2e8f0;color:#334155;font-weight:700}',
+    '.trkw{overflow-x:auto;border-radius:16px;border:1px solid rgba(var(--mr),.14);background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.05)}.trkt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:980px}',
+    '.trkt th{background:#f8f1f3;color:#5b1a2b;font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:10px 10px;border-bottom:2px solid var(--m);white-space:nowrap}.trkt td{padding:9px 10px;border-bottom:1px solid #f1e7e9;vertical-align:middle}.trkt .c{text-align:center}',
+    '.trkt tbody tr:nth-child(even) td{background:#fcf8f9}.trkt tbody tr:hover td{background:#f8f1f3}.trkt small{color:#8a7a7d}.trkl{width:auto;margin:0;padding:4px 10px;font-size:11.5px;border-radius:99px}',
     '@media(max-width:560px){.tuzs b{font-size:10.5px}.tuzs small{font-size:9.5px}.tuzf{flex-wrap:wrap}.tuzf .tuzb{flex:1 1 100%;justify-content:center}.trkcs{gap:6px}}'
   ].join('\n'); document.head.appendChild(st);
 })();
+/* ===== p80: lebar isi tab sejajar dengan baris Tab Utama/Sub-Tab di atasnya (kontainer tab tidak lagi lebih sempit dari .gnav) ===== */
+(function () {
+  var st = document.createElement('style'); st.id = 'p80'; st.textContent = [
+    '.wrap>div[id$="w"],.wrap>.rpw,.wrap>.nrw,.wrap>.xkw,.wrap>.bkw,.wrap>.hmw,.wrap>.dkw,.wrap>.arw,.wrap>.tuw,.wrap>.trw{max-width:none!important;width:auto;margin-left:0!important;margin-right:0!important;box-sizing:border-box}'
+  ].join('\n'); document.head.appendChild(st);
+})();
 
+/* ===== p81: Hak Akses Jabatan bergrup (Tab Utama -> Sub Tab) mengikuti Atur Tab + hak Kalender Akademik "keseluruhan" / "khusus Asrama" ===== */
+/* Hak turunan (hak yang dipecah dari sub tab lain) didaftarkan di server: HK_TABS_ + HK_SUBP_ + HK_SPLIT_ ({kunciBaru:'kunciInduk'}); matriks otomatis menampilkannya tepat di bawah induknya. */
+SUBP.rpka = 'rp';
+function rkMode() { if (typeof U == 'undefined' || !U) return ''; if (U.ua || U.su) return 'full'; if (U.sa && (can('rpk', 'a') || can('rpk', 'e'))) return 'full'; return (can('rpka', 'a') || can('rpka', 'e') || can('rpka', 'd')) ? 'asr' : ''; } /* full = seluruh kalender; asr = hanya Program Asrama; '' = hanya lihat */
+(function () {
+  var h0 = hkTabs; hkTabs = function () { var a = h0.apply(this, arguments); if (!a.length || a.some(function (x) { return x[0] == 'rpk'; }) || !can('rpka', 'v')) return a; var ix = -1; a.forEach(function (x, i) { if (/^rp[a-z]?$/.test(x[0])) ix = i; }); a = a.slice(); a.splice(ix >= 0 ? ix + 1 : a.length, 0, RPSUB[1]); return a; };
+  var _f = rpEvForm; rpEvForm = function (e) {
+    var m = rkMode(); if (m == 'full') return _f.apply(this, arguments);
+    if (m != 'asr') { toast('Anda tidak memiliki hak mengubah Kalender Akademik'); return; }
+    if (e && e.id) { if (rkPg(e) != 'asr') { toast('Anda hanya dapat mengubah kegiatan Program Asrama'); return; } if (!can('rpka', 'e')) { toast('Anda tidak memiliki hak "Edit" pada Kalender Akademik khusus Asrama'); return; } }
+    else { if (!can('rpka', 'a')) { toast('Anda tidak memiliki hak "Tambah" pada Kalender Akademik khusus Asrama'); return; } e.pg = 'asr'; }
+    var r = _f.apply(this, arguments); rkAsrForm(); return r; };
+  var _d = rpEvDel; rpEvDel = function (id) {
+    var m = rkMode(); if (m == 'full') return _d.apply(this, arguments); var e = RK.data && RK.data.ev.filter(function (x) { return x.id == id; })[0];
+    if (m != 'asr' || !e || rkPg(e) != 'asr') { toast('Anda hanya dapat menghapus kegiatan Program Asrama'); return; } if (!can('rpka', 'd')) { toast('Anda tidak memiliki hak "Hapus" pada Kalender Akademik khusus Asrama'); return; } return _d.apply(this, arguments); };
+})();
+function rkAsrForm() { var o = document.querySelector('.rpmdl') || document; var a = o.querySelector('input[name=rpv_pg][value=asr]'), k = o.querySelector('input[name=rpv_pg][value=akd]'); if (a) { a.checked = true; if (a.onchange) a.onchange(); } if (k) { k.disabled = true; var l = k.closest('label'); if (l) l.style.opacity = '.45'; }
+  var j = o.querySelector('#rpv_j'); if (j) [].slice.call(j.options).forEach(function (op) { if (op.value == 'libnas' || op.value == 'cuti') op.remove(); }); }
+var RKG_CFG = /\b(rpKalNew|rpKalSaveSet|rpKalDelAll|rpKalAiOpen|rpLiburImp|rpLiburCari|rpEvDelJ|rpMgSet|rkWrOpen|rkWrReset|rkWrResetAll|rpTaNew)\(|RK\.sec='set'/;
+function rkGate(root) {
+  if (!root || root.nodeType != 1 || typeof U == 'undefined' || !U || !U.hk || U.ua) return; var m = rkMode(); if (m == 'full') return;
+  var ls = []; if (root.hasAttribute && (root.hasAttribute('onclick') || root.hasAttribute('onchange'))) ls.push(root); [].push.apply(ls, root.querySelectorAll ? root.querySelectorAll('[onclick],[onchange]') : []);
+  ls.forEach(function (el) { var o = (el.getAttribute('onclick') || '') + ' ' + (el.getAttribute('onchange') || ''); if (!/rpEv|rpKal|rpLibur|rpMg|rkWr|rpTaNew|RK\.sec='set'/.test(o)) return;
+    var hide = false; if (RKG_CFG.test(o)) hide = true;
+    else { var q = o.match(/rpEv(Edit|Del)\('([^']*)'/); if (q) { var ev = RK.data && RK.data.ev.filter(function (x) { return x.id == q[2]; })[0]; hide = !(m == 'asr' && ev && rkPg(ev) == 'asr' && can('rpka', q[1] == 'Edit' ? 'e' : 'd')); } else if (/rpEvForm\(/.test(o)) hide = !(m == 'asr' && can('rpka', 'a')); }
+    if (hide) el.style.display = 'none'; });
+  if (m == 'asr' && RK.sec == 'set') { RK.sec = 'kal'; }
+}
+(function () { var a = document.getElementById('app'); if (!a || !window.MutationObserver) return; var q = 0, nodes = [];
+  new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType == 1) nodes.push(n); }); }); if (q || !nodes.length) return; q = setTimeout(function () { q = 0; var l = nodes; nodes = []; try { l.slice(0, 200).forEach(rkGate); } catch (e) { } }, 40); }).observe(document.body, { childList: true, subtree: true }); })();
+
+/* ----- matriks Hak Akses Jabatan bergrup ----- */
+var HKX = { g: {} };
+function hkxStrip(l) { return String(l || '').replace(/^[^:]*:\s*/, '').replace(/\s*\(akses dasar\)\s*$/, ''); }
+function hkxModel() { /* -> [{k,l,i,rows:[{t,l,sp,pers}]}] */
+  var d = HKS.data, split = d.split || {}, lab = {}, ico = {}, srv = {}; d.tabs.forEach(function (t) { srv[t[0]] = t[1]; });
+  (TABS0 || []).forEach(function (x) { lab[x[0]] = x[1]; ico[x[0]] = x[2]; });
+  var inNav = {}; NGD.forEach(function (g) { g.s.forEach(function (s) { inNav[s] = 1; }); });
+  var list = d.tabs.filter(function (t) { return !split[t[0]] && inNav[t[0]]; }).map(function (t) { return [t[0], lab[t[0]] || hkxStrip(t[1]), ico[t[0]] || 'list']; });
+  var G = navGroups(list), seen = {}, kids = {}; Object.keys(split).forEach(function (c) { var p = split[c]; (kids[p] = kids[p] || []).push(c); });
+  var out = G.map(function (g) { var rows = []; g.s.forEach(function (y) { seen[y[0]] = 1; var ks = kids[y[0]] || [];
+      rows.push({ t: y[0], l: y[1] + (ks.length && !/keseluruhan/i.test(y[1]) ? ' (keseluruhan)' : ''), sp: 0 }); ks.forEach(function (c) { if (srv[c] !== undefined) rows.push({ t: c, l: hkxStrip(srv[c]), sp: 1 }); }); });
+    return { k: g.k, l: g.l, i: g.i, rows: rows }; });
+  var rest = d.tabs.filter(function (t) { return !seen[t[0]] && !split[t[0]] && !inNav[t[0]]; });
+  rest.forEach(function (t) { var ks = kids[t[0]] || [], rows = [{ t: t[0], l: hkxStrip(t[1]) + (ks.length && !/keseluruhan/i.test(t[1]) ? ' (keseluruhan)' : ''), sp: 0 }]; ks.forEach(function (c) { rows.push({ t: c, l: hkxStrip(srv[c]), sp: 1 }); }); out.push({ k: '@' + t[0], l: hkxStrip(t[1]), i: 'list', rows: rows, solo: 1 }); });
+  Object.keys(split).forEach(function (c) { var p = split[c]; if (!seen[p] && !d.tabs.some(function (t) { return t[0] == p; }) && srv[c] !== undefined) out.push({ k: '@' + c, l: hkxStrip(srv[c]), i: 'list', rows: [{ t: c, l: hkxStrip(srv[c]), sp: 0 }], solo: 1 }); });
+  return out;
+}
+function hkxCnt(r, keys, a) { var n = 0; keys.forEach(function (t) { if (String(r[t] || '').indexOf(a) >= 0) n++; }); return n; }
+hakTbl = function () {
+  var d = HKS.data, r = hakRow(HKS.sel), el = document.getElementById('hkt'); if (!el) return; var A = [['v', 'Lihat'], ['a', 'Tambah'], ['e', 'Edit'], ['d', 'Hapus']], M = hkxModel(), all = d.tabs.map(function (t) { return t[0]; });
+  HKX.g = {}; var ind = [];
+  var cb = function (att, on, mid) { return '<input type=checkbox ' + att + (on ? ' checked' : '') + (mid ? ' data-mid=1' : '') + '>'; };
+  var h = '<table class="hkt hkxt"><thead><tr><th>Tab Utama / Sub Tab</th>' + A.map(function (x) { return '<th>' + x[1] + '<br>' + cb('title="Semua ' + x[1] + '" onchange="hakCol(\'' + x[0] + '\',this.checked)"', all.every(function (t) { return String(r[t] || '').indexOf(x[0]) >= 0; })) + '</th>'; }).join('') + '<th>Semua</th></tr></thead><tbody>';
+  M.forEach(function (g) {
+    var keys = g.rows.map(function (x) { return x.t; }); HKX.g[g.k] = keys; var n = keys.length, one = g.rows.length == 1;
+    var pers = function (t) { return (d.pers || []).indexOf(t) >= 0 ? '<span class=hkpb>Data pribadi</span>' : ''; };
+    h += '<tr class="hkxg' + (one ? ' hkxo' : '') + '" data-g="' + esc(g.k) + '"><td><i class=hkxi>' + ic(g.i || 'list', 15) + '</i><b>' + esc(g.l) + '</b>' + (one ? pers(keys[0]) : '<small class=hkxn>' + n + ' sub tab</small>') + '</td>'
+      + A.map(function (x) { var c = hkxCnt(r, keys, x[0]); if (c > 0 && c < n) ind.push(g.k + '|' + x[0]); return '<td>' + cb('data-gi="' + esc(g.k) + '" data-a="' + x[0] + '" onchange="hkxG(this)"', c == n) + '</td>'; }).join('')
+      + '<td>' + cb('data-gi="' + esc(g.k) + '" data-a="*" onchange="hkxG(this)"', A.every(function (x) { return hkxCnt(r, keys, x[0]) == n; })) + '</td></tr>';
+    if (!one) g.rows.forEach(function (row) { var f = String(r[row.t] || '');
+      h += '<tr class="hkxs' + (row.sp ? ' hkxsp' : '') + '" data-s="' + esc(row.t) + '"><td>' + esc(row.l) + pers(row.t) + '</td>' + A.map(function (x) { return '<td>' + cb('data-t="' + esc(row.t) + '" data-a="' + x[0] + '" onchange="hakChk(this)"', f.indexOf(x[0]) >= 0) + '</td>'; }).join('')
+        + '<td>' + cb('onchange="hakRowAll(\'' + esc(row.t) + '\',this.checked)"', f.length == 4) + '</td></tr>'; });
+  });
+  h += '</tbody></table><p class="hkn hkxnt">Setiap <b>Tab Utama</b> memiliki barisnya sendiri; mencentang barisnya langsung mengatur <b>seluruh Sub Tab</b> di bawahnya (kotak setengah terisi = sebagian Sub Tab). Setiap <b>Sub Tab</b> dapat diatur sendiri. Susunan mengikuti <b>Atur Tab</b>: Sub Tab yang dipindah ke Tab Utama lain otomatis pindah bersama pengaturannya. Sub Tab yang belum pernah diatur mengikuti hak induknya. Pada <b>Kalender Akademik</b>, hak <i>khusus Asrama</i> hanya mengizinkan menambah / mengubah / menghapus kegiatan <b>Program Asrama</b> (tanpa mengubah kegiatan Akademik, semester, dan pengaturan). Hak <i>keseluruhan</i> berlaku efektif untuk Staf Kurikulum / Super Admin.</p>';
+  el.innerHTML = h;
+  [].forEach.call(el.querySelectorAll('tr.hkxg'), function (tr) { var g = tr.getAttribute('data-g'); if (HKX.g[g].length == 1) { var k = HKX.g[g][0]; [].forEach.call(tr.querySelectorAll('input[data-gi]'), function (i) { i.setAttribute('data-t', k); i.removeAttribute('data-gi'); if (i.getAttribute('data-a') == '*') { i.removeAttribute('data-a'); i.setAttribute('onchange', "hakRowAll('" + k + "',this.checked)"); } else i.setAttribute('onchange', 'hakChk(this)'); }); } });
+  ind.forEach(function (s) { var p = s.split('|'), i = el.querySelector('input[data-gi="' + p[0].replace(/"/g, '\\"') + '"][data-a="' + p[1] + '"]'); if (i) i.indeterminate = true; });
+};
+function hkxG(el) { var j = HKS.sel, r = hakRow(j), g = el.getAttribute('data-gi'), a = el.getAttribute('data-a'), on = el.checked, keys = HKX.g[g] || [];
+  keys.forEach(function (t) { var f = String(r[t] || ''); if (a == '*') f = on ? 'vaed' : ''; else if (on) { if (f.indexOf(a) < 0) f += a; } else f = a == 'v' ? '' : f.replace(a, ''); hakSet_(r, t, f); });
+  HKS.cfg[j] = r; hakTbl(); }
+(function () { var s = document.createElement('style'); s.id = 'hkx81css'; s.textContent =
+  "#app .hkxt tr.hkxg>td:first-child{font-weight:800;color:var(--md,#5c0a18);white-space:normal}.hkxt tr.hkxg>td{background-color:rgba(var(--mr),.075)!important;background-image:none!important;border-top:1px solid rgba(var(--mr),.18)!important}.hkxi{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;margin-right:8px;vertical-align:middle;background:linear-gradient(145deg,var(--m2,#9b2335),var(--md,#5c0a18));color:#fff;font-style:normal}.hkxi svg{width:14px;height:14px}"
+  + ".hkxn{display:inline-block;margin-left:8px;font-weight:600;font-size:11px;color:#6b5a5e;background:#fff;border:1px solid rgba(var(--mr),.2);border-radius:20px;padding:1px 8px}"
+  + "#app .hkxt tr.hkxs>td:first-child{padding-left:44px!important;position:relative;color:#3b3033}.hkxt tr.hkxs>td:first-child:before{content:'';position:absolute;left:22px;top:50%;width:14px;height:1.5px;background:var(--m,#7a1022);opacity:.45}.hkxt tr.hkxs>td:first-child:after{content:'';position:absolute;left:22px;top:-50%;bottom:50%;width:1.5px;background:var(--m,#7a1022);opacity:.3}"
+  + "#app .hkxt tr.hkxsp>td:first-child{padding-left:68px!important;font-weight:600}.hkxt tr.hkxsp>td:first-child:before{left:46px}.hkxt tr.hkxsp>td:first-child:after{left:46px}.hkxt tr.hkxsp>td:first-child>span{display:inline-block}"
+  + ".hkxt input[type=checkbox]{width:17px;height:17px;accent-color:var(--m,#7a1022)}.hkxnt{margin-top:10px}@media(max-width:600px){#app .hkxt tr.hkxs>td:first-child{padding-left:30px!important}#app .hkxt tr.hkxsp>td:first-child{padding-left:44px!important}.hkxt tr.hkxs>td:first-child:before,.hkxt tr.hkxs>td:first-child:after{left:14px}.hkxt tr.hkxsp>td:first-child:before,.hkxt tr.hkxsp>td:first-child:after{left:28px}.hkxt td:first-child{min-width:150px}.hkxi{margin-right:5px}}"; document.head.appendChild(s); })();
 </script>
 </body></html>
