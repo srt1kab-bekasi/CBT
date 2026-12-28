@@ -364,3 +364,33 @@ Setiap fitur, tab, atau sub tab BARU harus memakai pengaturan tampilan yang berl
 
 ### 8. Pilihan Jenis Kelamin (Database SDM)
 - `jkSeg()`: dua tombol `.sdjb` dalam `.sdjk` (grid `repeat(auto-fit,minmax(125px,1fr))` — otomatis bertumpuk bila wadah sempit), tiap tombol berisi lencana lingkaran `.sdjg` (♂ biru / ♀ pink) + teks; terpilih = gradasi biru / pink + centang. Di sel tabel edit (`#utb td`) bertumpuk vertikal, tinggi 32, tanpa centang, sel `min-width:134px`; di form Tambah (≥700px) field memakai `grid-column:span 2`. Selektor `html .sdjk button.sdjb` agar menang atas gaya tombol global (pil/flat). Teks tidak boleh dipaksa `nowrap` pada wadah yang lebih sempit dari isi tanpa `min-width` sel — itulah penyebab tumpang tindih sebelumnya. Tes: `ui89_sdmsiswa` (rect tidak beririsan, tidak terpotong).
+
+---
+
+## Sesi 14 — Tugas Tambahan, Hak Akses (Jabatan / Tugas Tambahan / Keduanya), export seragam diperluas
+
+### 1. Kolom TUGAS TAMBAHAN (Database SDM)
+- `HD.Guru` kini **12 kolom**; kolom baru `TUGAS TAMBAHAN` ada di indeks **11** (ujung sheet, supaya indeks lama 0–10 tidak bergeser). Di layar, kolomnya **dipindah tepat di sebelah JABATAN** oleh `ttMove()` (dipanggil setelah `usRows`); simpan/tambah membaca urutan dari `data-c` (`ttRec`), bukan urutan elemen — jangan kembali ke `map(e => e.value)` berurutan.
+- Nilai disimpan sebagai teks dipisah koma (`Staf Humas, Staf Sarpras`). Pilihan bawaan `TT_OPT_` = Staf Kurikulum, Staf Kesiswaan, Staf Sarpras, Staf Humas (Setting `TUGAS TAMBAHAN LAIN` disiapkan untuk tambahan). Server: `ttList_`, `ttCanon_`, `ttFix_(g, jabatan, TT baru, TT lama, strict)` dipakai `saveUser` dan `importPlan_`.
+- **Migrasi otomatis** di `ensureHdr_` (kunci cache `hd9_`, dijalankan sekali saat kolom belum ada; juga dipicu `loginGuru`): JABATAN bernama staf → `Guru`, nama staf pindah ke TUGAS TAMBAHAN; jabatan buatan sendiri yang bernama staf dibersihkan dari `JABATAN LAIN`. Jabatan staf yang diketik/diimpor sesudahnya dinormalkan oleh `ttFix_`.
+- Aturan: **hanya Super Admin yang dapat memberi / mencabut Staf Kurikulum** (tombolnya terkunci `.lk` bagi yang lain, server juga menolak). Tugas tambahan lain boleh diatur Staf Kurikulum.
+- `gAuth0_` mengembalikan `tt` (array); `sa` = jabatan DI `JAB_STAF_` **atau** TT berisi Staf Kurikulum. `srcOK_` / `srcOK()` benar bila punya TT. Dashboard & Profil menampilkan "Jabatan • Tugas tambahan" (`ttLabel`). `getIdentity` mengirim `tt` (→ `sc.tt`).
+- UI: `ttSeg(v)` (tombol centang ganda `.ttxb`, **tanpa `data-c`**; nilai di `input[type=hidden]` bersama kolomnya), chip tampil `ttChips`, filter "Tugas Tambahan" di toolbar SDM (`UFL.tt`), dropdown JABATAN tidak lagi memuat 4 nama staf (`jabOpt` wrapper), Template Excel memuat contoh, kolom Arsip SDM ikut.
+
+### 2. Hak Akses: kelola per Jabatan, Tugas Tambahan, atau Keduanya
+- Matriks (Setting `HAK AKSES`) tetap satu JSON; kunci jabatan = nama jabatan, kunci tugas tambahan = **`tt:<nama>`** (regex `hakSet` kini mengizinkan `:`). Kunci lama bernama staf (mis. `Staf Kesiswaan`) tetap dipakai sebagai cadangan bila `tt:` belum diatur.
+- `hkRole_(g, nama, isTT, cfg)` + `hkAttach0_`: **hak akhir = gabungan (union per aksi v/a/e/d)** hak jabatan + hak semua TT. Bawaan TT: Staf Kurikulum = hak penuh (seperti Staf Kurikulum lama), Staf Humas = tab Humas, lainnya kosong (jabatan Guru tetap memberi hak dasar). Bawaan jabatan dihitung dari jabatan itu saja (bukan dari TT).
+- UI (`HKM` = `jab|tt|both`): segmented "Kelola berdasarkan" `.hkmd` di atas `.hkbar`; mode Keduanya memakai `<optgroup>` Jabatan / Tugas Tambahan dalam `#hkj`; `hakJabs/hkOptHtml/hkMode/hakRow` (kunci `tt:` jatuh ke kunci lama lalu bawaan). Mind map p85 tidak berubah.
+
+### 3. Export Data SDM
+- Bar `.sdb#sdmx` di atas tabel (header penghitung + cakupan filter + tombol `sdbBtns('sdmOut',1)`: Word, PDF, Excel, JPG, **Print paling kanan**). `sdmRows()` = `usFilter()` (kategori, jabatan, tugas tambahan, status, status kepegawaian, pencarian), dokumen `sdmDoc()` memakai `xdOut` (landscape, tanpa PASSWORD/FOTO), nama berkas memuat filter.
+
+### 4. Tombol export seragam — cakupan baru (p86 diperluas)
+- Penyebab bug Penanganan Kasus: `.bkex button{…!important}` (grid 5 kolom, ikon di atas teks) menimpa gaya baku; aturan dihapus, `bkExp` kini memakai `jxe jx-*` + `xbBadge` (urutan Word, PDF, Excel, JPG, Print).
+- `xbKind` mengenali jenis baru: **zip** (ikon `dkZip`, ungu), **dl** = "Download/Unduh …" umum (ikon download, biru-baja), **view** = "Lihat laporan/rekap/hasil" (ikon chart, indigo), **sheet** = "Spreadsheet/Buka Spreadsheet" (ikon sheet, teal). Peta ikon `XBI`, daftar `XBL`; bila membuat jenis baru tambahkan ke `xbKind`, `XBI/XBL`, dan gradasi `html button.jxe.jx-<jenis>`.
+- `xbDec` kini **juga memasang gaya di dalam jendela modal** (dulu `.mdl` dikecualikan, sehingga "Detail Laporan Siswa" tidak berubah); yang tetap dikecualikan: `.cdp,.toast,header,.cdl-chip,.mb,.sdif`.
+- Selektor dasar digandakan dengan `html #app button.jxe…` agar tidak kalah oleh aturan kontekstual (mis. `.lpa .rr button[onclick^="lap("]{…!important}`).
+- Humas: tombol ZIP pada daftar kegiatan (`jxe jx-zip xbs`, berlabel "ZIP"), penampil gelap `.dvx` (`#dvxzp` ZIP, `#dvxdl` Unduh) bergradasi lewat `html .dvx .dvxb.jxe`, ikon unduh per berkas (`.dvxtd`, `.dkxdl`) bergradasi biru-baja.
+
+### 5. Tes
+- `test_srv_tt` (server: normalisasi TT, aturan Staf Kurikulum, union hak akses, migrasi `ensureHdr_`), `ui91_tt` (kolom/chip/pilihan ganda/simpan urut kolom/filter/export SDM, 1280 & 390), `ui92_hak` (mode Jabatan/TT/Keduanya, simpan kunci `tt:`), `ui93_bk` (semua tombol export Penanganan Kasus), `ui94_cbt` (baris rombel CBT, modal detail siswa, ZIP & penampil Humas).
